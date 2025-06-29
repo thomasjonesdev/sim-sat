@@ -1,0 +1,28 @@
+{
+  "name": "@sim-sat/backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts --port 3001",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "lint": "eslint src/**/*.ts"
+  },
+  "dependencies": {
+    "@sim-sat/shared": "1.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "satellite.js": "^4.1.4",
+    "socket.io": "^4.7.4",
+    "tle.js": "^5.0.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.10.6",
+    "eslint": "^9.9.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.5.3"
+  }
+}

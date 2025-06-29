@@ -1,0 +1,345 @@
+body { 
+  margin: 0; 
+  background: #0a0a0a; 
+  color: #fff;
+  font-family: 'Consolas', 'Monaco', monospace;
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+.connection-status {
+  position: absolute;
+  top: 10px;
+  right: 50%;
+  transform: translateX(50%);
+  z-index: 2000;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+  transition: all 0.3s ease;
+}
+
+.connection-status.connected {
+  background: rgba(46, 213, 115, 0.2);
+  border: 1px solid #2ed573;
+  color: #2ed573;
+}
+
+.connection-status.disconnected {
+  background: rgba(255, 71, 87, 0.2);
+  border: 1px solid #ff4757;
+  color: #ff4757;
+}
+
+.telemetry-panel {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(15px);
+  border: 1px solid #00ff88;
+  border-radius: 8px;
+  padding: 15px;
+  min-width: 320px;
+  max-height: 90vh;
+  overflow-y: auto;
+  z-index: 1000;
+  box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+}
+
+.panel-header {
+  margin: 0 0 15px 0;
+  font-size: 18px;
+  color: #00ff88;
+  text-align: center;
+  font-weight: bold;
+  border-bottom: 1px solid #00ff88;
+  padding-bottom: 8px;
+}
+
+.telemetry-section {
+  margin-bottom: 15px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 10px;
+  background: rgba(0, 255, 136, 0.05);
+}
+
+.section-title {
+  color: #00ccff;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.data-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.data-label {
+  color: #888;
+}
+
+.data-value {
+  color: #fff;
+  font-weight: bold;
+  text-align: right;
+}
+
+.data-critical { color: #ff4757; }
+.data-warning { color: #ffa502; }
+.data-good { color: #2ed573; }
+
+.no-data {
+  text-align: center;
+  color: #888;
+  padding: 20px;
+  font-style: italic;
+}
+
+.simulator-controls {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(15px);
+  border: 1px solid #0097e6;
+  border-radius: 8px;
+  padding: 15px;
+  z-index: 1000;
+  min-width: 280px;
+}
+
+.simulator-controls .panel-header {
+  color: #0097e6;
+  border-bottom-color: #0097e6;
+}
+
+.control-section {
+  margin-bottom: 15px;
+}
+
+.control-title {
+  color: #0097e6;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.control-button {
+  background: linear-gradient(45deg, #0097e6, #00a8ff);
+  border: none;
+  color: white;
+  padding: 8px 16px;
+  margin: 3px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.control-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 151, 230, 0.4);
+}
+
+.control-button.active {
+  background: linear-gradient(45deg, #2ed573, #26d0ce);
+}
+
+.control-button.failure {
+  background: linear-gradient(45deg, #ff4757, #ff6b6b);
+}
+
+.control-slider {
+  width: 100%;
+  margin: 5px 0;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: #333;
+  outline: none;
+}
+
+.control-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #0097e6;
+  cursor: pointer;
+}
+
+.control-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #0097e6;
+  cursor: pointer;
+  border: none;
+}
+
+.slider-value {
+  text-align: center;
+  font-size: 11px;
+  color: #888;
+  margin-top: 5px;
+}
+
+.satellite-list {
+  position: absolute;
+  top: 555px;
+  right: 15px;
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(15px);
+  border: 1px solid #ff6b6b;
+  border-radius: 8px;
+  padding: 15px;
+  z-index: 1000;
+  min-width: 280px;
+  max-height: 375px;
+  overflow-y: auto;
+}
+
+.satellite-list .panel-header {
+  color: #ff6b6b;
+  border-bottom-color: #ff6b6b;
+  position: relative;
+}
+
+.satellite-fleet {
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.satellite-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  margin: 4px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+  position: relative;
+}
+
+.satellite-item:hover {
+  background: rgba(255, 107, 107, 0.2);
+  border-color: rgba(255, 107, 107, 0.5);
+}
+
+.satellite-item.selected {
+  background: rgba(255, 107, 107, 0.4);
+  border-color: #ff6b6b;
+  box-shadow: 0 0 15px rgba(255, 107, 107, 0.3);
+}
+
+.satellite-item.selected::before {
+  content: "➤";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #ff6b6b;
+  font-weight: bold;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.satellite-info {
+  display: flex;
+  align-items: center;
+  font-weight: bold;
+}
+
+.satellite-altitude {
+  font-size: 11px;
+  color: #888;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.status-active { background: #2ed573; }
+.status-inactive { background: #747d8c; }
+.status-critical { background: #ff4757; }
+
+.frequency-display {
+  position: absolute;
+  bottom: 15px;
+  right: 15px;
+  background: rgba(0, 0, 0, 0.9);
+  border: 1px solid #f39c12;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 12px;
+  color: #f39c12;
+  z-index: 1000;
+}
+
+.frequency-display div {
+  margin: 2px 0;
+}
+
+.frequency-display span {
+  font-weight: bold;
+  color: #fff;
+}
+
+@keyframes dataUpdate {
+  0% { background: rgba(0, 255, 136, 0.3); }
+  100% { background: transparent; }
+}
+
+.data-updated {
+  animation: dataUpdate 0.3s ease;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.5);
+}

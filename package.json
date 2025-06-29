@@ -1,29 +1,27 @@
 {
-  "name": "vite-react",
+  "name": "sim-sat-monorepo",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "dev": "concurrently \"yarn workspace @sim-sat/backend dev\" \"yarn workspace @sim-sat/frontend dev\"",
+    "dev:frontend": "yarn workspace @sim-sat/frontend dev",
+    "dev:backend": "yarn workspace @sim-sat/backend dev",
+    "build": "yarn workspace @sim-sat/shared build && yarn workspace @sim-sat/backend build && yarn workspace @sim-sat/frontend build",
+    "build:frontend": "yarn workspace @sim-sat/frontend build",
+    "build:backend": "yarn workspace @sim-sat/backend build",
+    "build:shared": "yarn workspace @sim-sat/shared build",
+    "install:all": "yarn install",
+    "lint": "yarn workspace @sim-sat/frontend lint && yarn workspace @sim-sat/backend lint",
+    "lint:frontend": "yarn workspace @sim-sat/frontend lint",
+    "lint:backend": "yarn workspace @sim-sat/backend lint"
   },
   "devDependencies": {
-    "@eslint/js": "^9.9.0",
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
-    "eslint": "^9.9.0",
-    "eslint-plugin-react-hooks": "^5.1.0-rc.0",
-    "eslint-plugin-react-refresh": "^0.4.9",
-    "globals": "^15.9.0",
-    "typescript": "^5.5.3",
-    "typescript-eslint": "^8.0.1",
-    "vite": "^5.4.1"
-  }
+    "concurrently": "^8.2.2",
+    "typescript": "^5.5.3"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

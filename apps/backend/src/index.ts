@@ -1,0 +1,104 @@
+import express from 'express';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
+import cors from 'cors';
+import { SatelliteSimulator } from './simulator.js';
+import type { ServerToClientEvents, ClientToServerEvents } from '@sim-sat/shared';
+
+const app = express();
+const server = createServer(app);
+const io = new Server<ClientToServerEvents, ServerToClientEvents>(server, {
+  cors: {
+    origin: process.env.NODE_ENV === 'production' ? false : 'http://localhost:3000',
+    methods: ['GET', 'POST']
+  }
+});
+
+// Middleware
+app.use(cors({
+  origin: process.env.NODE_ENV === 'production' ? false : 'http://localhost:3000'
+}));
+app.use(express.json());
+
+// Initialize satellite simulator
+const simulator = new SatelliteSimulator(io);
+
+// Basic health check endpoint
+app.get('/health', (req, res) => {
+  res.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    simulationRunning: simulator.isRunning()
+  });
+});
+
+// Get current simulation state
+app.get('/api/simulation/state', (req, res) => {
+  res.json(simulator.getState());
+});
+
+// Socket.IO connection handling
+io.on('connection', (socket) => {
+  console.log(`Client connected: ${socket.id}`);
+
+  // Send initial state to new client
+  socket.emit('simulationState', simulator.getState());
+  
+  // Send current satellite positions and orbital paths to new client
+  simulator.sendInitialDataToClient(socket);
+
+  // Handle client events
+  socket.on('setTimeScale', (scale: number) => {
+    simulator.setTimeScale(scale);
+  });
+
+  socket.on('setUpdateRate', (rate: number) => {
+    simulator.setUpdateRate(rate);
+  });
+
+  socket.on('toggleSimulation', () => {
+    simulator.toggleSimulation();
+  });
+
+  socket.on('resetSimulation', () => {
+    simulator.resetSimulation();
+  });
+
+  socket.on('selectSatellite', (name: string) => {
+    simulator.selectSatellite(name);
+  });
+
+  socket.on('toggleRealTime', () => {
+    simulator.toggleRealTime();
+  });
+
+  socket.on('followSatellite', (follow: boolean) => {
+    simulator.setFollowMode(follow);
+  });
+
+  socket.on('toggleOrbitalPath', (show: boolean) => {
+    simulator.setShowPaths(show);
+  });
+
+  socket.on('injectFailure', (type: string) => {
+    simulator.injectFailure(type);
+  });
+
+  socket.on('removeFailure', (type: string) => {
+    simulator.removeFailure(type);
+  });
+
+  socket.on('disconnect', () => {
+    console.log(`Client disconnected: ${socket.id}`);
+  });
+});
+
+const PORT = process.env.PORT || 3001;
+
+server.listen(PORT, () => {
+  console.log(`🛰️  Satellite Simulation Backend running on port ${PORT}`);
+  console.log(`🌐 Health check: http://localhost:${PORT}/health`);
+  
+  // Start the simulation
+  simulator.start();
+}); 
