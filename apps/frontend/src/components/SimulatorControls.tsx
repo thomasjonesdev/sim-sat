@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   IconPlayerPause, 
   IconPlayerPlay, 
@@ -9,17 +9,25 @@ import {
   IconEye,
   IconBolt,
   IconTemperature,
-  IconAntenna
+  IconAntenna,
+  IconChevronDown,
+  IconSettings,
+  IconEyeCheck
 } from '@tabler/icons-react';
 import type { SimulationConfig } from '@sim-sat/shared';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 interface SimulatorControlsProps {
   config: SimulationConfig;
   onConfigChange: (config: Partial<SimulationConfig>) => void;
-  onFailureToggle: (type: string) => void;
+  onFailureToggle?: (type: string) => void;
   onReset: () => void;
   onRealTime: () => void;
-  failures: Set<string>;
+  failures?: Set<string>;
+  compact?: boolean;
 }
 
 export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
@@ -28,18 +36,9 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
   onFailureToggle,
   onReset,
   onRealTime,
-  failures
+  failures,
+  compact = false
 }) => {
-  const handleTimeScaleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseFloat(e.target.value);
-    onConfigChange({ timeScale: value });
-  };
-
-  const handleUpdateRateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value);
-    onConfigChange({ updateRate: value });
-  };
-
   const toggleSimulation = () => {
     onConfigChange({ isRunning: !config.isRunning });
   };
@@ -56,107 +55,304 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
     onConfigChange({ isFollowing: false });
   };
 
-  return (
-    <div className="simulator-controls">
-      <div className="panel-header">SIMULATOR CONTROLS</div>
-      
-      <div className="control-section">
-        <div className="control-title">Simulation</div>
-        <button 
-          className={`control-button ${!config.isRunning ? 'active' : ''}`}
+  const timeScaleOptions = [0.1, 0.5, 1, 2, 5, 10, 20, 50];
+  const updateRateOptions = [10, 20, 30, 50, 60, 100];
+
+  if (compact) {
+    return (
+      <div className="flex items-center space-x-2">
+        {/* Play/Pause */}
+        <Button 
+          variant={config.isRunning ? "default" : "secondary"}
+          size="sm"
           onClick={toggleSimulation}
+          className="font-mono"
         >
-          {config.isRunning ? <IconPlayerPause size={16} /> : <IconPlayerPlay size={16} />}
-          {config.isRunning ? 'PAUSE' : 'PLAY'}
-        </button>
-        <button className="control-button" onClick={onReset}>
-          <IconReload size={16} />
-          RESET
-        </button>
-        <button className="control-button" onClick={onRealTime}>
-          <IconClock size={16} />
-          REAL TIME
-        </button>
-      </div>
+          {config.isRunning ? <IconPlayerPause size={14} /> : <IconPlayerPlay size={14} />}
+        </Button>
 
-      <div className="control-section">
-        <div className="control-title">Time Scale</div>
-        <input 
-          type="range" 
-          className="control-slider" 
-          min="0.1" 
-          max="100" 
-          step="0.1"
-          value={config.timeScale}
-          onChange={handleTimeScaleChange}
-        />
-        <div className="slider-value">
-          {config.timeScale.toFixed(1)}x
-        </div>
-      </div>
+        {/* Time Scale Popover */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button 
+              variant="outline" 
+              size="sm"
+              className="font-mono text-xs"
+            >
+              {config.timeScale}x <IconChevronDown size={12} className="ml-1" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-32 p-2" align="start">
+            <div className="grid gap-1">
+              {timeScaleOptions.map((scale) => (
+                <button
+                  key={scale}
+                  onClick={() => onConfigChange({ timeScale: scale })}
+                  className={`w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors ${
+                    config.timeScale === scale ? 'bg-primary/20 text-primary' : 'text-foreground'
+                  }`}
+                >
+                  {scale}x
+                </button>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
 
-      <div className="control-section">
-        <div className="control-title">Update Rate</div>
-        <input 
-          type="range" 
-          className="control-slider" 
-          min="10" 
-          max="100" 
-          step="5"
-          value={config.updateRate}
-          onChange={handleUpdateRateChange}
-        />
-        <div className="slider-value">
-          {config.updateRate} Hz
-        </div>
-      </div>
+        {/* Update Rate Popover */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button 
+              variant="outline" 
+              size="sm"
+              className="font-mono text-xs"
+            >
+              {config.updateRate}Hz <IconChevronDown size={12} className="ml-1" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-32 p-2" align="start">
+            <div className="grid gap-1">
+              {updateRateOptions.map((rate) => (
+                <button
+                  key={rate}
+                  onClick={() => onConfigChange({ updateRate: rate })}
+                  className={`w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors ${
+                    config.updateRate === rate ? 'bg-primary/20 text-primary' : 'text-foreground'
+                  }`}
+                >
+                  {rate}Hz
+                </button>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
 
-      <div className="control-section">
-        <div className="control-title">View</div>
-        <button 
-          className={`control-button ${config.isFollowing ? 'active' : ''}`}
-          onClick={toggleFollow}
-        >
-          <IconMapPin size={16} />
-          {config.isFollowing ? 'FOLLOWING' : 'FOLLOW'}
-        </button>
-        <button 
-          className={`control-button ${config.showPaths ? 'active' : ''}`}
-          onClick={togglePaths}
-        >
-          <IconRoute size={16} />
-          PATH
-        </button>
-        <button className="control-button" onClick={resetView}>
-          <IconEye size={16} />
-          RESET VIEW
-        </button>
-      </div>
+        {/* View Options Popover */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button 
+              variant="outline" 
+              size="sm"
+              className="font-mono text-xs"
+            >
+              <IconEyeCheck size={14} className="mr-1" /> VIEW <IconChevronDown size={12} className="ml-1" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-40 p-2" align="start">
+            <div className="grid gap-1">
+              <button
+                onClick={() => toggleFollow()}
+                className={`w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors ${
+                  config.isFollowing ? 'bg-primary/20 text-primary' : 'text-foreground'
+                }`}
+              >
+                <IconMapPin size={12} className="mr-2 inline" />
+                {config.isFollowing ? 'Following' : 'Follow'}
+              </button>
+              <button
+                onClick={() => togglePaths()}
+                className={`w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors ${
+                  config.showPaths ? 'bg-primary/20 text-primary' : 'text-foreground'
+                }`}
+              >
+                <IconRoute size={12} className="mr-2 inline" />
+                Orbital Paths
+              </button>
+              <button
+                onClick={() => resetView()}
+                className="w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors text-foreground"
+              >
+                <IconEye size={12} className="mr-2 inline" />
+                Reset View
+              </button>
+            </div>
+          </PopoverContent>
+        </Popover>
 
-      <div className="control-section">
-        <div className="control-title">Failures</div>
-        <button 
-          className={`control-button ${failures.has('power') ? 'active failure' : ''}`}
-          onClick={() => onFailureToggle('power')}
+        {/* Quick Actions */}
+        <Button 
+          variant="outline" 
+          size="sm"
+          onClick={onReset}
+          className="font-mono text-xs"
         >
-          <IconBolt size={16} />
-          POWER
-        </button>
-        <button 
-          className={`control-button ${failures.has('thermal') ? 'active failure' : ''}`}
-          onClick={() => onFailureToggle('thermal')}
+          <IconReload size={14} />
+        </Button>
+        
+        <Button 
+          variant="outline" 
+          size="sm"
+          onClick={onRealTime}
+          className="font-mono text-xs"
         >
-          <IconTemperature size={16} />
-          THERMAL
-        </button>
-        <button 
-          className={`control-button ${failures.has('comm') ? 'active failure' : ''}`}
-          onClick={() => onFailureToggle('comm')}
-        >
-          <IconAntenna size={16} />
-          COMM
-        </button>
+          <IconClock size={14} />
+        </Button>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card className="bg-card border-border">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-primary font-mono text-sm uppercase tracking-wider flex items-center">
+            <span className="w-2 h-2 bg-primary rounded-full mr-2 animate-pulse"></span>
+            SIMULATOR CONTROLS
+          </CardTitle>
+        </CardHeader>
+      </Card>
+      
+      <Card className="bg-card border-border">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+            Simulation
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Button 
+            variant={config.isRunning ? "default" : "secondary"}
+            onClick={toggleSimulation}
+            className="w-full justify-start font-mono"
+          >
+            {config.isRunning ? <IconPlayerPause size={16} className="mr-2" /> : <IconPlayerPlay size={16} className="mr-2" />}
+            {config.isRunning ? 'PAUSE' : 'PLAY'}
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={onReset}
+            className="w-full justify-start font-mono"
+          >
+            <IconReload size={16} className="mr-2" />
+            RESET
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={onRealTime}
+            className="w-full justify-start font-mono"
+          >
+            <IconClock size={16} className="mr-2" />
+            REAL TIME
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-card border-border">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+            Time Scale
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Slider
+            value={[config.timeScale]}
+            onValueChange={(value: number[]) => onConfigChange({ timeScale: value[0] })}
+            max={100}
+            min={0.1}
+            step={0.1}
+            className="w-full"
+          />
+          <div className="text-right">
+            <span className="text-muted-foreground font-mono text-sm">
+              {config.timeScale.toFixed(1)}x
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-card border-border">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+            Update Rate
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Slider
+            value={[config.updateRate]}
+            onValueChange={(value: number[]) => onConfigChange({ updateRate: value[0] })}
+            max={100}
+            min={10}
+            step={5}
+            className="w-full"
+          />
+          <div className="text-right">
+            <span className="text-muted-foreground font-mono text-sm">
+              {config.updateRate} Hz
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-card border-border">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+            View
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Button 
+            variant={config.isFollowing ? "default" : "outline"}
+            onClick={toggleFollow}
+            className="w-full justify-start font-mono"
+          >
+            <IconMapPin size={16} className="mr-2" />
+            {config.isFollowing ? 'FOLLOWING' : 'FOLLOW'}
+          </Button>
+          <Button 
+            variant={config.showPaths ? "default" : "outline"}
+            onClick={togglePaths}
+            className="w-full justify-start font-mono"
+          >
+            <IconRoute size={16} className="mr-2" />
+            PATH
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={resetView}
+            className="w-full justify-start font-mono"
+          >
+            <IconEye size={16} className="mr-2" />
+            RESET VIEW
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-card border-border">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+            Failures
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {onFailureToggle && failures && (
+            <>
+              <Button 
+                variant={failures.has('power') ? "destructive" : "outline"}
+                onClick={() => onFailureToggle('power')}
+                className="w-full justify-start font-mono"
+              >
+                <IconBolt size={16} className="mr-2" />
+                POWER
+              </Button>
+              <Button 
+                variant={failures.has('thermal') ? "destructive" : "outline"}
+                onClick={() => onFailureToggle('thermal')}
+                className="w-full justify-start font-mono"
+              >
+                <IconTemperature size={16} className="mr-2" />
+                THERMAL
+              </Button>
+              <Button 
+                variant={failures.has('comm') ? "destructive" : "outline"}
+                onClick={() => onFailureToggle('comm')}
+                className="w-full justify-start font-mono"
+              >
+                <IconAntenna size={16} className="mr-2" />
+                COMM
+              </Button>
+            </>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }; 

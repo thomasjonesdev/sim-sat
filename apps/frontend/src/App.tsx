@@ -13,7 +13,6 @@ import { TelemetryPanel } from './components/TelemetryPanel';
 import { SimulatorControls } from './components/SimulatorControls';
 import { SatelliteList } from './components/SatelliteList';
 import { FrequencyDisplay } from './components/FrequencyDisplay';
-import './App.css';
 
 function App() {
   const [socket, setSocket] = useState<Socket<ServerToClientEvents, ClientToServerEvents> | null>(null);
@@ -134,44 +133,33 @@ function App() {
 
   if (!isConnected || !initialDataLoaded) {
     return (
-      <div className="app">
-        <div className="loading-screen" style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#ffffff',
-          fontSize: '18px',
-          zIndex: 9999
-        }}>
-          <div style={{ marginBottom: '20px', fontSize: '48px' }}>🛰️</div>
-          <div style={{ marginBottom: '10px' }}>
-            {!isConnected ? 'Connecting to satellite network...' : 'Loading orbital data...'}
+      <div className="fixed inset-0 bg-background flex flex-col items-center justify-center z-50">
+        <div className="flex flex-col items-center space-y-8 p-8">
+          <div className="text-6xl animate-pulse">🛰️</div>
+          
+          <div className="text-center space-y-2">
+            <h1 className="text-2xl font-mono font-bold text-primary">
+              SATELLITE CONTROL SYSTEM
+            </h1>
+            <p className="text-lg text-foreground font-mono">
+              {!isConnected ? 'ESTABLISHING CONNECTION...' : 'LOADING ORBITAL DATA...'}
+            </p>
           </div>
-          <div style={{ 
-            width: '300px', 
-            height: '4px', 
-            background: 'rgba(255,255,255,0.2)', 
-            borderRadius: '2px',
-            overflow: 'hidden',
-            marginTop: '20px'
-          }}>
-            <div style={{
-              width: isConnected ? '75%' : '25%',
-              height: '100%',
-              background: 'linear-gradient(90deg, #2ed573, #0097e6)',
-              borderRadius: '2px',
-              transition: 'width 0.5s ease'
-            }} />
+          
+          <div className="w-80 h-2 bg-muted rounded-full overflow-hidden border border-border">
+            <div 
+              className={`h-full bg-primary rounded-full transition-all duration-500 ${
+                isConnected ? 'w-3/4' : 'w-1/4'
+              }`}
+            />
           </div>
-          <div style={{ marginTop: '15px', fontSize: '14px', opacity: 0.7 }}>
-            {satellites.size} satellites • {orbitalPaths.length} orbital paths
+          
+          <div className="text-center text-sm font-mono text-muted-foreground">
+            <div className="flex items-center justify-center space-x-4">
+              <span>{satellites.size} SATELLITES</span>
+              <span>•</span>
+              <span>{orbitalPaths.length} ORBITAL PATHS</span>
+            </div>
           </div>
         </div>
       </div>
@@ -179,40 +167,88 @@ function App() {
   }
 
   return (
-    <div className="app">
-      <div className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>
-        {isConnected ? '🟢 Connected' : '🔴 Disconnected'}
+    <div className="w-full h-screen bg-background overflow-hidden grid grid-rows-[60px_1fr] grid-cols-[320px_1fr_320px]">
+      {/* Top Menu Bar */}
+      <div className="col-span-3 bg-card border-b border-border flex items-center justify-between px-6">
+        {/* Left side - Connection status */}
+        <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-xs font-medium border ${
+          isConnected 
+            ? 'bg-green-500/10 border-green-500/30 text-green-400' 
+            : 'bg-red-500/10 border-red-500/30 text-red-400'
+        }`}>
+          {isConnected ? '● CONNECTED' : '● DISCONNECTED'}
+        </div>
+
+        {/* Center - Simulator Controls */}
+        <div className="flex items-center space-x-4">
+          <SimulatorControls 
+            config={config}
+            onConfigChange={handleConfigChange}
+            onReset={handleReset}
+            onRealTime={handleRealTime}
+            compact={true}
+          />
+        </div>
+
+        {/* Right side - System info */}
+        <div className="text-xs text-muted-foreground font-mono">
+          {satellites.size} SATELLITES • {orbitalPaths.length} PATHS
+        </div>
       </div>
 
-      <GlobeVisualization 
-        satellites={Array.from(satellites.values())}
-        orbitalPaths={orbitalPaths}
-        config={config}
-        selectedSatellite={selectedSatellite}
-      />
+      {/* Left panel - Telemetry */}
+      <div className="bg-card border-r border-border p-4 flex flex-col space-y-4 overflow-y-auto scrollbar-thin">
+        <TelemetryPanel 
+          satellite={selectedSatellite}
+        />
+        
+        <FrequencyDisplay 
+          frequencyData={frequencyData}
+        />
+      </div>
 
-      <TelemetryPanel 
-        satellite={selectedSatellite}
-      />
+      {/* Center - Globe visualization */}
+      <div className="relative bg-background overflow-hidden">
+        <GlobeVisualization 
+          satellites={Array.from(satellites.values())}
+          orbitalPaths={orbitalPaths}
+          config={config}
+          selectedSatellite={selectedSatellite}
+        />
+      </div>
 
-      <SimulatorControls 
-        config={config}
-        onConfigChange={handleConfigChange}
-        onFailureToggle={handleFailureToggle}
-        onReset={handleReset}
-        onRealTime={handleRealTime}
-        failures={failures}
-      />
-
-      <SatelliteList 
-        satellites={satellites}
-        selectedSatellite={config.selectedSatellite}
-        onSelect={(name) => handleConfigChange({ selectedSatellite: name })}
-      />
-
-      <FrequencyDisplay 
-        frequencyData={frequencyData}
-      />
+      {/* Right panel - Satellite List & Failures */}
+      <div className="bg-card border-l border-border p-4 flex flex-col space-y-4 overflow-y-auto scrollbar-thin">
+        <SatelliteList 
+          satellites={satellites}
+          selectedSatellite={config.selectedSatellite}
+          onSelect={(name) => handleConfigChange({ selectedSatellite: name })}
+        />
+        
+        {/* Failures Card */}
+        <div className="mt-auto">
+          <div className="bg-card border border-border rounded-lg p-4">
+            <h3 className="text-foreground font-mono text-xs uppercase tracking-wider mb-3">
+              System Failures
+            </h3>
+            <div className="space-y-2">
+              {['power', 'thermal', 'comm'].map((type) => (
+                <button
+                  key={type}
+                  onClick={() => handleFailureToggle(type)}
+                  className={`w-full text-left px-3 py-2 rounded font-mono text-xs uppercase tracking-wider transition-colors ${
+                    failures.has(type)
+                      ? 'bg-destructive text-destructive-foreground'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                  }`}
+                >
+                  {type}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

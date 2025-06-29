@@ -19,6 +19,12 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
   const globeRef = useRef<any>(null);
   const userInteractingRef = useRef<boolean>(false);
   const lastUserInteractionRef = useRef<number>(0);
+  const configRef = useRef(config);
+  const selectedSatelliteRef = useRef(selectedSatellite);
+  
+  // Update refs when props change
+  configRef.current = config;
+  selectedSatelliteRef.current = selectedSatellite;
   // No throttling needed anymore since orbital paths are decoupled from satellite updates
   const satelliteData = satellites;
 
@@ -67,38 +73,42 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     }, 3000);
   }, []);
 
-  // Smooth follow mode using orbit controls for natural movement
+  // Smooth follow mode using orbit controls for natural movement - uses refs for stable callback
   const updateFollowMode = useCallback(() => {
-    if (config.isFollowing && selectedSatellite && selectedSatellite.position && globeRef.current) {
+    const currentConfig = configRef.current;
+    const currentSatellite = selectedSatelliteRef.current;
+    
+    if (currentConfig.isFollowing && currentSatellite && currentSatellite.position && globeRef.current) {
       // Only follow if user isn't currently interacting
       if (!userInteractingRef.current) {
-        const { lat, lng } = selectedSatellite.position;
+        const { lat, lng } = currentSatellite.position;
         if (lat !== undefined && lng !== undefined) {
           // Get the orbit controls and globe utilities
           const controls = globeRef.current.controls();
-          const globeRadius = globeRef.current.getGlobeRadius();
           
           if (controls) {
             // Get the target position in 3D space
             const targetCoords = globeRef.current.getCoords(lat, lng, 0);
             
-            // Smoothly move the camera target to the satellite position
-            controls.target.lerp(
-              new THREE.Vector3(targetCoords.x, targetCoords.y, targetCoords.z),
-              0.02 // Small lerp factor for smooth movement
-            );
-            
-            // Enable damping for smoother movement
-            controls.enableDamping = true;
-            controls.dampingFactor = 0.05;
-            
-            // Update the controls to apply changes
-            controls.update();
+            if (targetCoords) {
+              // Smoothly move the camera target to the satellite position
+              controls.target.lerp(
+                new THREE.Vector3(targetCoords.x, targetCoords.y, targetCoords.z),
+                0.02 // Small lerp factor for smooth movement
+              );
+              
+              // Enable damping for smoother movement
+              controls.enableDamping = true;
+              controls.dampingFactor = 0.05;
+              
+              // Update the controls to apply changes
+              controls.update();
+            }
           }
         }
       }
     }
-  }, [config.isFollowing, selectedSatellite]);
+  }, []); // Empty dependencies - function reads current state from refs
 
   // Set up follow mode with frequent updates for smooth movement
   useEffect(() => {
@@ -109,7 +119,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
 
       return () => clearInterval(followInterval);
     }
-  }, [config.isFollowing, selectedSatellite, updateFollowMode]);
+  }, [config.isFollowing, selectedSatellite?.name, updateFollowMode]); // Stable dependencies
 
   // Auto-resume follow mode after user interaction timeout
   useEffect(() => {
@@ -188,6 +198,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       width={window.innerWidth}
       height={window.innerHeight}
       backgroundColor="#0a0a0a"
+      globeOffset={[-300, 0]} // Offset globe to the left to center it in the available space
       
       // Globe styling
       globeImageUrl="https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg"
@@ -211,15 +222,11 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       pathPointLat={coord => coord.lat}
       pathPointLng={coord => coord.lng}
       pathPointAlt={coord => coord.alt}
-      pathColor={d => d.color}
-      pathStroke={2.5}
-      pathOpacity={0.8}
-      pathResolution={2} // Higher resolution for smoother paths
-      pathDashLength={0} // Solid lines instead of dashed
-      pathDashGap={0}
+      pathColor={(d: any) => d.color}
+      pathStroke={1}
+      pathResolution={3} // Higher resolution for smoother paths
       pathDashAnimateTime={0}
       pathTransitionDuration={0} // Disable path drawing animation
-      pathPointsTransitionDuration={0} // Disable point transition animation
       
       // Performance optimizations
       rendererConfig={{
