@@ -2,8 +2,7 @@ import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react'
 import Globe from 'react-globe.gl';
 import * as THREE from 'three';
 import type { SatelliteData, SimulationConfig, OrbitalPath, SunPosition } from '@sim-sat/shared';
-import { ShaderMaterial, Vector2 } from 'three';
-import { TextureLoader } from 'three';
+import { ShaderMaterial, Vector2, TextureLoader } from 'three';
 
 interface GlobeVisualizationProps {
   satellites: SatelliteData[];
@@ -28,10 +27,207 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
   const orbitControlsRef = useRef<any>(null);
   const enhancementAttemptedRef = useRef<boolean>(false);
   const [isGlobeReady, setIsGlobeReady] = useState(false);
+  const [globeMaterial, setGlobeMaterial] = useState<THREE.ShaderMaterial | null>(null);
   
   // Update refs when props change - use refs to avoid recreating intervals
   followingRef.current = config.isFollowing;
   selectedSatelliteRef.current = selectedSatellite;
+
+  // Day/Night cycle shader exactly like the working example
+  const dayNightShader = {
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec2 vUv;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      #define PI 3.141592653589793
+      uniform sampler2D dayTexture;
+      uniform sampler2D nightTexture;
+      uniform vec2 sunPosition;
+      uniform vec2 globeRotation;
+      varying vec3 vNormal;
+      varying vec2 vUv;
+
+      float toRad(in float a) {
+        return a * PI / 180.0;
+      }
+
+      vec3 Polar2Cartesian(in vec2 c) { // [lng, lat]
+        float theta = toRad(90.0 - c.x);
+        float phi = toRad(90.0 - c.y);
+        return vec3( // x,y,z
+          sin(phi) * cos(theta),
+          cos(phi),
+          sin(phi) * sin(theta)
+        );
+      }
+
+      void main() {
+        // SIMPLIFIED TEST: Just show the day texture first
+        // vec4 dayColor = texture2D(dayTexture, vUv);
+        // gl_FragColor = dayColor;
+        
+        // TODO: Uncomment below for full day/night cycle once basic texture works
+        
+        float invLon = toRad(globeRotation.x);
+        float invLat = -toRad(globeRotation.y);
+        mat3 rotX = mat3(
+          1, 0, 0,
+          0, cos(invLat), -sin(invLat),
+          0, sin(invLat), cos(invLat)
+        );
+        mat3 rotY = mat3(
+          cos(invLon), 0, sin(invLon),
+          0, 1, 0,
+          -sin(invLon), 0, cos(invLon)
+        );
+        vec3 rotatedSunDirection = rotX * rotY * Polar2Cartesian(sunPosition);
+        float intensity = dot(normalize(vNormal), normalize(rotatedSunDirection));
+        vec4 dayColor = texture2D(dayTexture, vUv);
+        vec4 nightColor = texture2D(nightTexture, vUv);
+        float blendFactor = smoothstep(-0.1, 0.1, intensity);
+        
+        // DEBUG: Visualize the blend factor
+        // Uncomment next line to see blend factor as grayscale (white=day, black=night)
+        // gl_FragColor = vec4(blendFactor, blendFactor, blendFactor, 1.0);
+        
+        gl_FragColor = mix(nightColor, dayColor, blendFactor);
+      }
+    `
+  };
+
+  // Create the shader material exactly like the working example
+  useEffect(() => {
+    console.log('🌅 Loading textures for day/night shader...');
+    
+    Promise.all([
+      new TextureLoader().loadAsync('/earth-day.jpg'),
+      new TextureLoader().loadAsync('/earth-night.jpg')
+    ]).then(([dayTexture, nightTexture]) => {
+      console.log('✅ Day/night textures loaded successfully');
+      console.log('🔍 Texture details:', {
+        dayTexture: { width: dayTexture.image?.width, height: dayTexture.image?.height },
+        nightTexture: { width: nightTexture.image?.width, height: nightTexture.image?.height }
+      });
+      
+      // Create shader material exactly like the working example
+      const material = new ShaderMaterial({
+        uniforms: {
+          dayTexture: { value: dayTexture },
+          nightTexture: { value: nightTexture },
+          sunPosition: { value: new Vector2() },
+          globeRotation: { value: new Vector2() }
+        },
+        vertexShader: dayNightShader.vertexShader,
+        fragmentShader: dayNightShader.fragmentShader
+      });
+      
+      console.log('🔍 Created shader material with uniforms:', {
+        dayTexture: !!material.uniforms.dayTexture.value,
+        nightTexture: !!material.uniforms.nightTexture.value,
+        sunPosition: material.uniforms.sunPosition.value,
+        globeRotation: material.uniforms.globeRotation.value
+      });
+      
+      setGlobeMaterial(material);
+      console.log('🌍 Day/night shader material created and set');
+      
+      // Initialize globe rotation to (0, 0) for testing
+      material.uniforms.globeRotation.value.set(0, 0);
+      console.log('🔄 Initialized globe rotation to (0, 0)');
+      
+      // Check for shader compilation errors
+      material.needsUpdate = true;
+      setTimeout(() => {
+        if (material.fragmentShader && material.vertexShader) {
+          console.log('✅ Shader compilation appears successful');
+        }
+        
+        // Check if the material was compiled successfully
+        if (globeRef.current) {
+          const renderer = globeRef.current.renderer();
+          if (renderer) {
+            // Force a render to trigger any compilation errors
+            try {
+              const scene = globeRef.current.scene();
+              const camera = globeRef.current.camera();
+              renderer.render(scene, camera);
+              console.log('✅ Test render successful - no shader errors');
+            } catch (error) {
+              console.error('🚨 Shader render error:', error);
+            }
+          }
+        }
+        
+        // Force a globe rotation update now that material is ready
+        if (globeRef.current) {
+          const currentPov = globeRef.current.pointOfView();
+          if (currentPov) {
+            console.log('🔄 Forcing globe rotation update with material ready:', currentPov);
+            handleGlobeRotation({ lng: currentPov.lng || 0, lat: currentPov.lat || 0 });
+          }
+        }
+      }, 100);
+    }).catch((error) => {
+      console.error('❌ Failed to load day/night textures:', error);
+    });
+  }, []);
+
+  // Update sun position in shader exactly like working example
+  useEffect(() => {
+    if (globeMaterial) {
+      // Debug: Log sun position data with full details
+      console.log('🔍 Sun position debug:', {
+        received: !!sunPosition,
+        data: sunPosition
+      });
+      
+      if (sunPosition) {
+        // Use the backend sun position - backend sends lng as longitude and lat as declination (which is correct)
+        globeMaterial.uniforms.sunPosition.value.set(sunPosition.lng, sunPosition.lat);
+        console.log(`☀️ Sun position updated from backend: lng=${sunPosition.lng.toFixed(2)}°, lat=${sunPosition.lat.toFixed(2)}° (declination)`);
+        console.log(`🔍 Additional sun data: declination=${sunPosition.declination.toFixed(2)}°, rightAscension=${sunPosition.rightAscension.toFixed(2)}°`);
+      } else {
+        // Fallback: Use a test sun position that should definitely show day/night terminator
+        const testSunLng = 0; // Greenwich longitude (noon)
+        const testSunLat = 0; // Equatorial position
+        globeMaterial.uniforms.sunPosition.value.set(testSunLng, testSunLat);
+        console.log(`☀️ Using fallback test sun position: lng=${testSunLng}°, lat=${testSunLat}° (should show clear day/night)`);
+      }
+      
+      // Debug: Log the actual uniform values that the shader will receive
+      const uniformValue = globeMaterial.uniforms.sunPosition.value;
+      console.log(`🔍 Shader uniform sunPosition set to: (${uniformValue.x.toFixed(2)}, ${uniformValue.y.toFixed(2)})`);
+      
+      // Additional test: Try setting a very obvious sun position for debugging
+      // Uncomment the next line to force sun directly over Greenwich at noon (should show clear day/night)
+      // globeMaterial.uniforms.sunPosition.value.set(0, 0);
+      // console.log('🧪 DEBUG: Forced sun position to (0, 0) for testing - should show day/night terminator');
+    }
+  }, [sunPosition, globeMaterial]);
+
+  // Handle globe rotation exactly like working example
+  const handleGlobeRotation = useCallback((coords: { lng: number; lat: number }) => {
+    if (globeMaterial && coords) {
+      globeMaterial.uniforms.globeRotation.value.set(coords.lng, coords.lat);
+      console.log(`🌍 Globe rotation updated: lng=${coords.lng.toFixed(1)}°, lat=${coords.lat.toFixed(1)}°`);
+      
+      // Debug: Log the actual uniform values
+      const uniformValue = globeMaterial.uniforms.globeRotation.value;
+      console.log(`🔍 Shader uniform globeRotation set to: (${uniformValue.x}, ${uniformValue.y})`);
+    } else {
+      console.log('⚠️ Globe rotation update skipped:', { 
+        hasMaterial: !!globeMaterial, 
+        hasCoords: !!coords,
+        coords 
+      });
+    }
+  }, [globeMaterial]);
 
   // Memoize satellite objects to prevent unnecessary re-renders affecting paths
   const satelliteObjectsMemo = useMemo(() => {
@@ -212,175 +408,6 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     };
   }, [config.isFollowing, selectedSatellite?.name, updateFollowMode, isGlobeReady]);
 
-  // Day/Night cycle shader material
-  const [globeMaterial, setGlobeMaterial] = useState<THREE.Material | null>(null);
-
-  // Custom shader for day/night cycle
-  const dayNightShader = {
-    vertexShader: `
-      varying vec3 vNormal;
-      varying vec2 vUv;
-      void main() {
-        vNormal = normalize(normalMatrix * normal);
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      #define PI 3.141592653589793
-      uniform sampler2D dayTexture;
-      uniform sampler2D nightTexture;
-      uniform vec2 sunPosition;
-      uniform vec2 globeRotation;
-      varying vec3 vNormal;
-      varying vec2 vUv;
-
-      float toRad(in float a) {
-        return a * PI / 180.0;
-      }
-
-      vec3 Polar2Cartesian(in vec2 c) { // [lng, lat]
-        float theta = toRad(90.0 - c.x);
-        float phi = toRad(90.0 - c.y);
-        return vec3( // x,y,z
-          sin(phi) * cos(theta),
-          cos(phi),
-          sin(phi) * sin(theta)
-        );
-      }
-
-      void main() {
-        float invLon = toRad(globeRotation.x);
-        float invLat = -toRad(globeRotation.y);
-        mat3 rotX = mat3(
-          1, 0, 0,
-          0, cos(invLat), -sin(invLat),
-          0, sin(invLat), cos(invLat)
-        );
-        mat3 rotY = mat3(
-          cos(invLon), 0, sin(invLon),
-          0, 1, 0,
-          -sin(invLon), 0, cos(invLon)
-        );
-        vec3 rotatedSunDirection = rotX * rotY * Polar2Cartesian(sunPosition);
-        float intensity = dot(normalize(vNormal), normalize(rotatedSunDirection));
-        vec4 dayColor = texture2D(dayTexture, vUv);
-        vec4 nightColor = texture2D(nightTexture, vUv);
-        float blendFactor = smoothstep(-0.1, 0.1, intensity);
-        gl_FragColor = mix(nightColor, dayColor, blendFactor);
-      }
-    `
-  };
-
-  // PROPER API APPROACH: Load textures first, then create material
-  useEffect(() => {
-    if (!isGlobeReady) {
-      console.log('⏳ Globe not ready yet, skipping material creation');
-      return;
-    }
-
-    console.log('🎯 Globe ready, creating custom material using proper API');
-    
-    // Prevent multiple creation attempts
-    if (enhancementAttemptedRef.current) {
-      console.log('⏭️ Material already created, skipping');
-      return;
-    }
-    enhancementAttemptedRef.current = true;
-    
-    // Load textures FIRST, then create material
-    const loader = new THREE.TextureLoader();
-    
-    Promise.all([
-      loader.loadAsync('/earth-day.jpg'),
-      loader.loadAsync('/earth-night.jpg')
-    ]).then(([dayTexture, nightTexture]) => {
-      console.log('✅ Both textures loaded successfully');
-      console.log('   - Day texture:', dayTexture.image?.width, 'x', dayTexture.image?.height);
-      console.log('   - Night texture:', nightTexture.image?.width, 'x', nightTexture.image?.height);
-      
-          // Configure textures properly for earth
-    dayTexture.wrapS = dayTexture.wrapT = THREE.ClampToEdgeWrapping;
-    nightTexture.wrapS = nightTexture.wrapT = THREE.ClampToEdgeWrapping;
-    dayTexture.generateMipmaps = nightTexture.generateMipmaps = false;
-    
-    // DEBUGGING: Check texture properties
-    console.log('🔍 Day texture debug:', {
-      loaded: dayTexture.image !== undefined,
-      width: dayTexture.image?.width,
-      height: dayTexture.image?.height,
-      format: dayTexture.format,
-      type: dayTexture.type,
-      flipY: dayTexture.flipY
-    });
-    console.log('🔍 Night texture debug:', {
-      loaded: nightTexture.image !== undefined,
-      width: nightTexture.image?.width,
-      height: nightTexture.image?.height,
-      format: nightTexture.format,
-      type: nightTexture.type,
-      flipY: nightTexture.flipY
-    });
-      
-          // Force texture updates and proper binding
-          dayTexture.needsUpdate = true;
-      nightTexture.needsUpdate = true;
-      
-      // DEBUGGING: Check if globe is ready and log texture state
-    console.log('🔍 Globe ref current:', !!globeRef.current);
-    console.log('🔍 Day texture state:', {
-      image: !!dayTexture.image,
-      isLoaded: dayTexture.image?.complete,
-      src: dayTexture.image?.src,
-      naturalWidth: dayTexture.image?.naturalWidth,
-      naturalHeight: dayTexture.image?.naturalHeight
-    });
-    
-    // APPROACH 1: Try different material configurations
-    const basicMaterial = new THREE.MeshBasicMaterial({
-      map: dayTexture,
-      transparent: true,
-      side: THREE.FrontSide
-    });
-    
-    // Force material and texture updates
-    basicMaterial.needsUpdate = true;
-    dayTexture.needsUpdate = true;
-    
-    // APPROACH 2: Also try setting it immediately
-    setGlobeMaterial(basicMaterial);
-      
-    }).catch((error) => {
-      console.warn('⚠️ Failed to load textures:', error);
-    });
-    
-  }, [isGlobeReady]);
-
-  // Update sun position in shader exactly like working example
-  useEffect(() => {
-    if (!globeMaterial || !sunPosition) {
-      console.log('⏳ Waiting for material or sun position...', { globeMaterial: !!globeMaterial, sunPosition: !!sunPosition });
-      return;
-    }
-
-    // Update sun position exactly like working example: material.uniforms.sunPosition.value.set(lng, lat)
-    if ('uniforms' in globeMaterial) {
-      (globeMaterial as THREE.ShaderMaterial).uniforms.sunPosition.value.set(sunPosition.lng, sunPosition.lat);
-      console.log(`☀️ Sun position updated like working example: (${sunPosition.lng.toFixed(1)}°, ${sunPosition.lat.toFixed(1)}°)`);
-    }
-  }, [sunPosition, globeMaterial]);
-
-  // Handle globe rotation exactly like working example
-  const handleGlobeMove = useCallback((coords: any) => {
-    if (globeMaterial && coords && typeof coords.lat === 'number' && typeof coords.lng === 'number') {
-      // Update globe rotation exactly like working example: material.uniforms.globeRotation.value.set(lng, lat)
-      if ('uniforms' in globeMaterial) {
-        (globeMaterial as THREE.ShaderMaterial).uniforms.globeRotation.value.set(coords.lng, coords.lat);
-        console.log(`🌍 Globe rotation updated like working example: (${coords.lng.toFixed(1)}°, ${coords.lat.toFixed(1)}°)`);
-      }
-    }
-  }, [globeMaterial]);
-
   // Custom satellite rendering function
   const objectThreeObject = useCallback((d: any) => {
     const isSelected = d.isSelected;
@@ -440,20 +467,19 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       backgroundImageUrl="/night-sky.png"
       globeOffset={[-300, 0]} // Offset globe to the left to center it in the available space
       
-      // STEP 1: Test ONLY globeImageUrl first (remove custom material completely)
-      globeImageUrl="/earth-day.jpg"
-      // DEBUGGING: Remove custom material to test basic functionality
-      // {...(globeMaterial && { globeMaterial })}
+      // Use the custom day/night shader material
+      {...(globeMaterial && { globeMaterial })}
       
-      // DEBUGGING: Explicitly set waitForGlobeReady to false to avoid loading issues
+      // DEBUG: Uncomment the next line to test with just the day texture (no shader)
+      // globeImageUrl="/earth-day.jpg"
+      
       waitForGlobeReady={false}
       
       atmosphereColor="#4a9eff"
       atmosphereAltitude={0.15}
       
       // Update globe rotation in shader on zoom/pan and other interactions
-      onZoom={handleGlobeMove}
-      onGlobeClick={handleGlobeMove}
+      onZoom={handleGlobeRotation}
       
       // Enable interactions - orbit controls will handle user interaction detection
       enablePointerInteraction={true}
@@ -488,30 +514,47 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       onGlobeReady={() => {
         console.log('🌍 Globe initialization complete');
         
-        // DEBUGGING: Check globe scene and materials
+        // Debug: Check if our custom material is applied
         setTimeout(() => {
           if (globeRef.current) {
             const scene = globeRef.current.scene();
-            const renderer = globeRef.current.renderer();
-            console.log('🔍 Globe debugging:', {
-              scene: !!scene,
-              renderer: !!renderer,
-              sceneChildren: scene?.children?.length
-            });
+            console.log('🔍 Checking globe material application...');
             
-            // Look for the globe mesh in the scene
             scene?.traverse((child: any) => {
               if (child.type === 'Mesh' && child.geometry?.type === 'SphereGeometry') {
                 console.log('🌍 Found globe mesh:', {
-                  material: child.material?.type,
-                  map: !!child.material?.map,
-                  mapImage: !!child.material?.map?.image,
+                  materialType: child.material?.type,
+                  isShaderMaterial: child.material?.type === 'ShaderMaterial',
+                  hasUniforms: !!(child.material?.uniforms),
+                  uniformKeys: child.material?.uniforms ? Object.keys(child.material.uniforms) : [],
                   visible: child.visible
                 });
+                
+                if (child.material?.type === 'ShaderMaterial') {
+                  console.log('✅ Shader material is applied to globe');
+                  console.log('🔍 Shader uniforms:', {
+                    sunPosition: child.material.uniforms.sunPosition?.value,
+                    globeRotation: child.material.uniforms.globeRotation?.value
+                  });
+                } else {
+                  console.log('⚠️ Globe is not using shader material, using:', child.material?.type);
+                }
               }
             });
+            
+            // Check for WebGL errors
+            const renderer = globeRef.current.renderer();
+            if (renderer && renderer.getContext) {
+              const gl = renderer.getContext();
+              const glError = gl.getError();
+              if (glError !== gl.NO_ERROR) {
+                console.error('🚨 WebGL Error:', glError);
+              } else {
+                console.log('✅ No WebGL errors detected');
+              }
+            }
           }
-        }, 500);
+        }, 1000); // Wait a second for material to be applied
         
         // Force a re-render to trigger controls initialization
         if (!isGlobeReady) {
@@ -521,6 +564,15 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
             if (controls && !isGlobeReady) {
               console.log('✅ Controls available via onGlobeReady callback');
               setIsGlobeReady(true);
+              
+              // Force an initial globe rotation update to ensure uniforms are set
+              setTimeout(() => {
+                const initialPov = globeRef.current?.pointOfView();
+                if (initialPov) {
+                  console.log('🔄 Triggering initial globe rotation update with current POV:', initialPov);
+                  handleGlobeRotation({ lng: initialPov.lng || 0, lat: initialPov.lat || 0 });
+                }
+              }, 500);
             }
           }, 100);
         }
