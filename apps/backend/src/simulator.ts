@@ -8,7 +8,8 @@ import {
   OrbitalPath,
   ServerToClientEvents,
   ClientToServerEvents,
-  SimulationState
+  SimulationState,
+  SunPosition
 } from '@sim-sat/shared';
 import { TLE_DATA, DEFAULT_CONFIG, EARTH_RADIUS_KM, SOCKET_EVENTS } from '@sim-sat/shared';
 import { 
@@ -126,6 +127,63 @@ export class SatelliteSimulator {
     }
     
     return null;
+  }
+
+  private calculateSunPosition(date: Date): SunPosition {
+    // Convert to Julian day number
+    const jd = this.dateToJulianDay(date);
+    
+    // Days since J2000.0
+    const n = jd - 2451545.0;
+    
+    // Mean longitude of the Sun (degrees)
+    const L = (280.460 + 0.9856474 * n) % 360;
+    
+    // Mean anomaly of the Sun (degrees)
+    const g = ((357.528 + 0.9856003 * n) % 360) * Math.PI / 180;
+    
+    // Ecliptic longitude of the Sun (degrees)
+    const lambda = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * Math.PI / 180;
+    
+    // Ecliptic obliquity (degrees)
+    const epsilon = (23.439 - 0.0000004 * n) * Math.PI / 180;
+    
+    // Right ascension (radians)
+    const alpha = Math.atan2(Math.cos(epsilon) * Math.sin(lambda), Math.cos(lambda));
+    
+    // Declination (radians)
+    const delta = Math.asin(Math.sin(epsilon) * Math.sin(lambda));
+    
+    // Greenwich Mean Sidereal Time (hours)
+    const gmst = (6.697375 + 0.0657098242 * n + date.getUTCHours() + 
+                  date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600) % 24;
+    
+    // Sun's hour angle
+    const H = (gmst * 15 * Math.PI / 180) - alpha;
+    
+    // Sun's geographical longitude (degrees)
+    const lng = (-H * 180 / Math.PI) % 360;
+    const sunLng = lng > 180 ? lng - 360 : lng < -180 ? lng + 360 : lng;
+    
+    // Sun's geographical latitude (degrees) - same as declination
+    const sunLat = delta * 180 / Math.PI;
+    
+    return {
+      lat: sunLat,
+      lng: sunLng,
+      declination: delta * 180 / Math.PI,
+      rightAscension: alpha * 180 / Math.PI
+    };
+  }
+
+  private dateToJulianDay(date: Date): number {
+    const a = Math.floor((14 - (date.getUTCMonth() + 1)) / 12);
+    const y = date.getUTCFullYear() + 4800 - a;
+    const m = (date.getUTCMonth() + 1) + 12 * a - 3;
+    
+    return date.getUTCDate() + Math.floor((153 * m + 2) / 5) + 365 * y + 
+           Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045 +
+           (date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600) / 24;
   }
 
   private generateInitialTelemetry(): SatelliteTelemetry {
@@ -299,10 +357,13 @@ export class SatelliteSimulator {
       color: sat.color
     }));
 
+    const sunPosition = this.calculateSunPosition(this.simulationTime);
+
     // Only send satellites - orbital paths are sent separately
     this.io.emit(SOCKET_EVENTS.TELEMETRY_UPDATE, {
       satellites,
-      simulationTime: this.simulationTime
+      simulationTime: this.simulationTime,
+      sunPosition
     });
   }
 
@@ -459,9 +520,12 @@ export class SatelliteSimulator {
       color: sat.color
     }));
 
+    const sunPosition = this.calculateSunPosition(this.simulationTime);
+
     socket.emit(SOCKET_EVENTS.TELEMETRY_UPDATE, {
       satellites,
-      simulationTime: this.simulationTime
+      simulationTime: this.simulationTime,
+      sunPosition
     });
 
     // Send orbital paths

@@ -4,6 +4,13 @@ export interface SatellitePosition {
   alt: number; // in globe radius units
 }
 
+export interface SunPosition {
+  lat: number;
+  lng: number;
+  declination: number;
+  rightAscension: number;
+}
+
 export interface Velocity {
   x: number;
   y: number;
@@ -89,16 +96,25 @@ export interface SimulationState {
   config: SimulationConfig;
 }
 
+// Broadcast state interface (serializable version of SimulationState)
+export interface BroadcastState {
+  simulationTime?: Date;
+  config?: SimulationConfig;
+  failures?: string[]; // Array instead of Set for serialization
+  telemetryCounter?: number;
+}
+
 // WebSocket Events
 export interface ServerToClientEvents {
   telemetryUpdate: (data: {
     satellites: Array<{ name: string; position: SatellitePosition; velocity: Velocity; telemetry: SatelliteTelemetry; active: boolean; color: string }>;
     simulationTime: Date;
+    sunPosition: SunPosition;
   }) => void;
   orbitalPathsUpdate: (data: {
     orbitalPaths: Array<OrbitalPath>;
   }) => void;
-  simulationState: (state: Partial<SimulationState>) => void;
+  simulationState: (state: BroadcastState) => void;
   frequencyUpdate: (data: { actualFreq: number; dataPoints: number; simTime: string }) => void;
 }
 

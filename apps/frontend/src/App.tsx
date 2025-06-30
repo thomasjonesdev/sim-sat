@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import type { 
   SatelliteData, 
   SimulationConfig, 
   ServerToClientEvents, 
   ClientToServerEvents,
-  OrbitalPath 
+  OrbitalPath,
+  SunPosition 
 } from '@sim-sat/shared';
 import { DEFAULT_CONFIG, SOCKET_EVENTS } from '@sim-sat/shared';
 import { GlobeVisualization } from './components/GlobeVisualization';
@@ -19,10 +20,17 @@ function App() {
   const [satellites, setSatellites] = useState<Map<string, SatelliteData>>(new Map());
   const [orbitalPaths, setOrbitalPaths] = useState<OrbitalPath[]>([]);
   const [config, setConfig] = useState<SimulationConfig>(DEFAULT_CONFIG);
+  // Local following state that's more resilient to backend resets
+  const [localFollowingState, setLocalFollowingState] = useState<boolean>(false);
   const [failures, setFailures] = useState<Set<string>>(new Set());
   const [frequencyData, setFrequencyData] = useState({ actualFreq: 0, dataPoints: 0, simTime: '--' });
   const [isConnected, setIsConnected] = useState(false);
   const [initialDataLoaded, setInitialDataLoaded] = useState(false);
+  const [sunPosition, setSunPosition] = useState<SunPosition | null>(null);
+  
+  // Track when we manually set following mode to avoid backend overrides
+  const followingSetByUserRef = useRef<boolean>(false);
+  const lastFollowingChangeRef = useRef<number>(0);
 
   // Initialize socket connection
   useEffect(() => {
@@ -47,6 +55,12 @@ function App() {
       });
       setSatellites(satelliteMap);
       
+      // Update sun position for day/night cycle
+      if (data.sunPosition) {
+        setSunPosition(data.sunPosition);
+        console.log('☀️ Sun position updated:', data.sunPosition);
+      }
+      
       // Mark initial data as loaded when we receive satellites
       if (!initialDataLoaded && data.satellites.length > 0) {
         console.log('✅ Initial satellite data loaded, enabling globe rendering');
@@ -65,7 +79,20 @@ function App() {
 
     newSocket.on(SOCKET_EVENTS.SIMULATION_STATE, (state) => {
       if (state.config) {
-        setConfig(state.config);
+        // Only update following state from backend if it wasn't recently set by user
+        const timeSinceUserChange = Date.now() - lastFollowingChangeRef.current;
+        const shouldOverrideFollowing = !followingSetByUserRef.current || timeSinceUserChange > 5000; // 5 second grace period
+        
+        if (shouldOverrideFollowing && state.config.isFollowing !== localFollowingState) {
+          console.log('🔄 Backend override following state:', state.config.isFollowing);
+          setLocalFollowingState(state.config.isFollowing);
+        }
+        
+        // Update other config without overriding following state if recently changed by user
+        setConfig(prevConfig => ({
+          ...state.config,
+          isFollowing: shouldOverrideFollowing ? state.config.isFollowing : prevConfig.isFollowing
+        }));
       }
       if (state.failures) {
         // Handle failures array/set properly
@@ -81,7 +108,27 @@ function App() {
     return () => {
       newSocket.close();
     };
-  }, []);
+  }, [localFollowingState]);
+
+  // Sync local following state with config
+  useEffect(() => {
+    setConfig(prevConfig => ({
+      ...prevConfig,
+      isFollowing: localFollowingState
+    }));
+  }, [localFollowingState]);
+
+  // Reset user following flag after some time
+  useEffect(() => {
+    if (followingSetByUserRef.current) {
+      const timeout = setTimeout(() => {
+        followingSetByUserRef.current = false;
+        console.log('🔄 Reset user following flag - backend can now override');
+      }, 10000); // 10 seconds
+      
+      return () => clearTimeout(timeout);
+    }
+  }, [localFollowingState]);
 
   const handleConfigChange = (newConfig: Partial<SimulationConfig>) => {
     if (!socket) return;
@@ -99,6 +146,16 @@ function App() {
       socket.emit('selectSatellite', newConfig.selectedSatellite);
     }
     if (newConfig.isFollowing !== undefined) {
+      console.log('🎯 User toggled following mode:', newConfig.isFollowing);
+      
+      // Set flags to prevent backend override
+      followingSetByUserRef.current = true;
+      lastFollowingChangeRef.current = Date.now();
+      
+      // Update local state immediately for responsive UI
+      setLocalFollowingState(newConfig.isFollowing);
+      
+      // Also send to backend
       socket.emit('followSatellite', newConfig.isFollowing);
     }
     if (newConfig.showPaths !== undefined) {
@@ -120,6 +177,9 @@ function App() {
   const handleReset = () => {
     if (socket) {
       socket.emit('resetSimulation');
+      // Reset local following state on simulation reset
+      setLocalFollowingState(false);
+      followingSetByUserRef.current = false;
     }
   };
 
@@ -191,8 +251,13 @@ function App() {
         </div>
 
         {/* Right side - System info */}
-        <div className="text-xs text-muted-foreground font-mono">
-          {satellites.size} SATELLITES • {orbitalPaths.length} PATHS
+        <div className="text-xs text-muted-foreground font-mono flex items-center space-x-4">
+          <span>{satellites.size} SATELLITES • {orbitalPaths.length} PATHS</span>
+          {config.isFollowing && selectedSatellite && (
+            <div className="px-2 py-1 bg-primary/20 border border-primary/30 rounded text-primary">
+              🎯 FOLLOWING {selectedSatellite.name}
+            </div>
+          )}
         </div>
       </div>
 
@@ -214,6 +279,7 @@ function App() {
           orbitalPaths={orbitalPaths}
           config={config}
           selectedSatellite={selectedSatellite}
+          sunPosition={sunPosition}
         />
       </div>
 
