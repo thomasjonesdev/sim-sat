@@ -42,18 +42,9 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({ satellite }) => 
   return (
     <div className="space-y-4">
       <Card className="bg-card border-border">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-primary font-mono text-sm uppercase tracking-wider flex items-center">
-            <span className="w-2 h-2 bg-primary rounded-full mr-2 animate-pulse"></span>
-            🛰️ LIVE TELEMETRY
-          </CardTitle>
-        </CardHeader>
-      </Card>
-      
-      <Card className="bg-card border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-            Orbital Parameters
+            Current Position
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -81,14 +72,148 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({ satellite }) => 
               {safeFixed((satellite.velocity?.magnitude ?? 0) * 3.6, 2)} km/h
             </Badge>
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Period</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(90 + Math.random() * 10, 1)} min
-            </Badge>
-          </div>
         </CardContent>
       </Card>
+
+      {satellite.orbitalParameters && (
+        <>
+          <Card className="bg-card border-border">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+                TLE Data
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Epoch</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {new Date(satellite.orbitalParameters.epoch).toISOString().substring(0, 10)}
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">TLE Line 1</span>
+                <div className="text-xs font-mono text-foreground bg-muted px-2 py-1 rounded max-w-[200px] overflow-hidden text-ellipsis">
+                  {satellite.orbitalParameters.tle.split('\n')[1]}
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">TLE Line 2</span>
+                <div className="text-xs font-mono text-foreground bg-muted px-2 py-1 rounded max-w-[200px] overflow-hidden text-ellipsis">
+                  {satellite.orbitalParameters.tle.split('\n')[2]}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+                Keplerian Elements
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Inclination</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.inclination, 4)}°
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">RAAN</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.rightAscension, 4)}°
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Eccentricity</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.eccentricity, 6)}
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Arg. of Perigee</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.argumentOfPerigee, 4)}°
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Mean Anomaly (Epoch)</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.meanAnomaly, 4)}°
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Mean Motion</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.meanMotion, 8)} rev/day
+                </Badge>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+                Orbital Characteristics
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Semi-Major Axis</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.semiMajorAxis, 1)} km
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Period</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.period, 1)} min
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Apogee (Apostasis)</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.apogee, 1)} km
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Perigee (Peristasis)</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.perigee, 1)} km
+                </Badge>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+                Current Anomaly Angles
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">True Anomaly</span>
+                <Badge variant="outline" className="border-primary text-primary font-mono">
+                  {safeFixed(satellite.orbitalParameters.trueAnomaly, 4)}°
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Eccentric Anomaly</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.eccentricAnomaly, 4)}°
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground font-mono text-xs">Mean Anomaly (Current)</span>
+                <Badge variant="outline" className="border-border text-foreground font-mono">
+                  {safeFixed(satellite.orbitalParameters.meanAnomalyCurrent, 4)}°
+                </Badge>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
 
       <Card className="bg-card border-border">
         <CardHeader className="pb-2">

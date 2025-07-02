@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { 
   IconPlayerPause, 
   IconPlayerPlay, 
@@ -11,7 +11,7 @@ import {
   IconTemperature,
   IconAntenna,
   IconChevronDown,
-  IconSettings,
+
   IconEyeCheck
 } from '@tabler/icons-react';
 import type { SimulationConfig } from '@sim-sat/shared';

@@ -23,6 +23,7 @@ import {
   getMeanMotion,
   getEpochTimestamp
 } from 'tle.js';
+import { TLEUpdater } from './tleUpdater';
 
 export class SatelliteSimulator {
   private satellites = new Map<string, SatelliteData>();
@@ -35,6 +36,7 @@ export class SatelliteSimulator {
   private lastFrameTime = performance.now();
   private lastFreqUpdate = performance.now();
   private lastPathUpdate = performance.now();
+  private tleUpdater = new TLEUpdater();
 
   constructor(private io: Server<ClientToServerEvents, ServerToClientEvents>) {
     this.initializeFleet();
@@ -50,7 +52,9 @@ export class SatelliteSimulator {
         position: { lat: 0, lng: 0, alt: 0 },
         velocity: { x: 0, y: 0, z: 0, magnitude: 0 },
         telemetry: this.generateInitialTelemetry(),
-        active: true
+        orbitalParameters: this.getOrbitalParameters(name),
+        active: true,
+        visible: true
       };
       
       this.satellites.set(name, satellite);
@@ -353,7 +357,9 @@ export class SatelliteSimulator {
       position: sat.position,
       velocity: sat.velocity,
       telemetry: sat.telemetry,
+      orbitalParameters: this.getOrbitalParameters(sat.name, this.simulationTime),
       active: sat.active,
+      visible: sat.visible,
       color: sat.color
     }));
 
@@ -414,7 +420,14 @@ export class SatelliteSimulator {
     this.restartUpdateLoop();
     // Calculate initial dynamic orbital paths
     this.updateDynamicOrbitalPaths();
-    console.log('Satellite simulator started with dynamic orbital paths');
+    
+    // Start automatic TLE updates
+    this.tleUpdater.startAutoUpdates();
+    
+    // Check current TLE ages
+    this.tleUpdater.checkTLEAges();
+    
+    console.log('Satellite simulator started with dynamic orbital paths and TLE auto-updates');
   }
 
   public stop(): void {
@@ -422,7 +435,8 @@ export class SatelliteSimulator {
       clearInterval(this.updateLoop);
       this.updateLoop = null;
     }
-    console.log('Satellite simulator stopped');
+    this.tleUpdater.stopAutoUpdates();
+    console.log('🛑 Satellite simulator stopped');
   }
 
   public isRunning(): boolean {
@@ -500,6 +514,37 @@ export class SatelliteSimulator {
     this.broadcastConfig();
   }
 
+  public setSatelliteVisibility(name: string, visible: boolean): void {
+    const satellite = this.satellites.get(name);
+    if (satellite) {
+      satellite.visible = visible;
+      console.log(`🔘 Satellite ${name} visibility set to: ${visible}`);
+      // Emit telemetry update to propagate visibility change immediately
+      this.emitTelemetryUpdate();
+    }
+  }
+
+  public getTLEAge(satelliteName: string): number | null {
+    return this.tleUpdater.getTLEAge(satelliteName);
+  }
+
+  public async updateTLEs(): Promise<boolean> {
+    console.log('🔄 Manual TLE update requested');
+    const success = await this.tleUpdater.updateAllTLEs();
+    if (success) {
+      // Reinitialize satellites with new TLE data
+      this.initializeFleet();
+      console.log('✅ TLE update completed, fleet reinitialized');
+    }
+    return success;
+  }
+
+  public checkTLEAges(): void {
+    this.tleUpdater.checkTLEAges();
+  }
+
+
+
   private broadcastConfig(): void {
     this.io.emit(SOCKET_EVENTS.SIMULATION_STATE, {
       config: this.config,
@@ -516,7 +561,9 @@ export class SatelliteSimulator {
       position: sat.position,
       velocity: sat.velocity,
       telemetry: sat.telemetry,
+      orbitalParameters: this.getOrbitalParameters(sat.name, this.simulationTime),
       active: sat.active,
+      visible: sat.visible,
       color: sat.color
     }));
 
@@ -544,20 +591,86 @@ export class SatelliteSimulator {
     console.log(`✅ Sent initial data to client: ${satellites.length} satellites, ${orbitalPaths.length} orbital paths`);
   }
 
-  // New method to get orbital parameters using tle.js
-  public getOrbitalParameters(satelliteName: string): any {
+  // Comprehensive orbital parameters calculation using tle.js
+  public getOrbitalParameters(satelliteName: string, currentTime?: Date): any {
     const tleData = TLE_DATA[satelliteName as keyof typeof TLE_DATA];
     if (!tleData) return null;
 
     try {
+      const tle = tleData.tle;
+      
+      // Basic Keplerian Elements from TLE
+      const inclination = getInclination(tle);
+      const rightAscension = getRightAscension(tle);
+      const eccentricity = getEccentricity(tle);
+      const argumentOfPerigee = getPerigee(tle); // Argument of perigee
+      const meanAnomalyAtEpoch = getMeanAnomaly(tle);
+      const meanMotion = getMeanMotion(tle); // revolutions per day
+      const epoch = getEpochTimestamp(tle);
+      
+      // Calculate derived orbital parameters
+      const mu = 398600.4418; // Earth's gravitational parameter (km³/s²)
+      const meanMotionRadPerSec = (meanMotion * 2 * Math.PI) / 86400; // rad/s
+      const semiMajorAxis = Math.pow(mu / (meanMotionRadPerSec * meanMotionRadPerSec), 1/3); // km
+      const period = (2 * Math.PI) / meanMotionRadPerSec / 60; // minutes
+      
+      // Calculate apogee and perigee
+      const apogee = semiMajorAxis * (1 + eccentricity) - EARTH_RADIUS_KM; // km above Earth
+      const perigee = semiMajorAxis * (1 - eccentricity) - EARTH_RADIUS_KM; // km above Earth
+      
+      // Calculate current anomaly angles if time is provided
+      let trueAnomaly = 0;
+      let eccentricAnomaly = 0;
+      let meanAnomalyCurrent = meanAnomalyAtEpoch;
+      
+      if (currentTime) {
+        const timeFromEpoch = (currentTime.getTime() - epoch) / 1000; // seconds
+        const meanMotionChange = meanMotionRadPerSec * timeFromEpoch; // radians
+        meanAnomalyCurrent = (meanAnomalyAtEpoch * Math.PI / 180 + meanMotionChange) % (2 * Math.PI);
+        
+        // Solve Kepler's equation for eccentric anomaly (iterative method)
+        eccentricAnomaly = meanAnomalyCurrent; // Initial guess
+        for (let i = 0; i < 10; i++) {
+          const nextE = meanAnomalyCurrent + eccentricity * Math.sin(eccentricAnomaly);
+          if (Math.abs(nextE - eccentricAnomaly) < 1e-12) break;
+          eccentricAnomaly = nextE;
+        }
+        
+        // Calculate true anomaly from eccentric anomaly
+        trueAnomaly = 2 * Math.atan2(
+          Math.sqrt(1 + eccentricity) * Math.sin(eccentricAnomaly / 2),
+          Math.sqrt(1 - eccentricity) * Math.cos(eccentricAnomaly / 2)
+        );
+        
+        // Convert to degrees
+        meanAnomalyCurrent = meanAnomalyCurrent * 180 / Math.PI;
+        eccentricAnomaly = eccentricAnomaly * 180 / Math.PI;
+        trueAnomaly = trueAnomaly * 180 / Math.PI;
+      }
+
       return {
-        inclination: getInclination(tleData.tle),
-        rightAscension: getRightAscension(tleData.tle),
-        eccentricity: getEccentricity(tleData.tle),
-        perigee: getPerigee(tleData.tle),
-        meanAnomaly: getMeanAnomaly(tleData.tle),
-        meanMotion: getMeanMotion(tleData.tle),
-        epoch: getEpochTimestamp(tleData.tle)
+        // TLE Data
+        tle: tle,
+        epoch: epoch,
+        
+        // Keplerian Elements
+        inclination: inclination, // degrees
+        rightAscension: rightAscension, // degrees
+        eccentricity: eccentricity, // dimensionless
+        argumentOfPerigee: argumentOfPerigee, // degrees
+        meanAnomaly: meanAnomalyAtEpoch, // degrees at epoch
+        meanMotion: meanMotion, // revolutions per day
+        
+        // Computed Parameters
+        semiMajorAxis: semiMajorAxis, // km
+        period: period, // minutes
+        apogee: apogee, // km (apostasis for Earth orbit)
+        perigee: perigee, // km (peristasis for Earth orbit)
+        
+        // Current Anomaly Angles (if time provided)
+        trueAnomaly: trueAnomaly, // degrees
+        eccentricAnomaly: eccentricAnomaly, // degrees  
+        meanAnomalyCurrent: meanAnomalyCurrent // degrees (updated from current time)
       };
     } catch (error) {
       console.error(`Error getting orbital parameters for ${satelliteName}:`, error);

@@ -3,17 +3,21 @@ import type { SatelliteData } from '@sim-sat/shared';
 import { EARTH_RADIUS_KM } from '@sim-sat/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { IconEye, IconEyeOff } from '@tabler/icons-react';
 
 interface SatelliteListProps {
   satellites: Map<string, SatelliteData>;
   selectedSatellite: string | null;
   onSelect: (name: string) => void;
+  onToggleVisibility: (name: string, visible: boolean) => void;
 }
 
 export const SatelliteList: React.FC<SatelliteListProps> = ({
   satellites,
   selectedSatellite,
-  onSelect
+  onSelect,
+  onToggleVisibility
 }) => {
   const satelliteArray = Array.from(satellites.values()).filter(sat => sat && sat.name);
 
@@ -45,15 +49,17 @@ export const SatelliteList: React.FC<SatelliteListProps> = ({
         {satelliteArray.map((satellite) => (
           <div 
             key={satellite.name}
-            className={`p-3 rounded border cursor-pointer transition-all duration-200 ${
+            className={`p-3 rounded border transition-all duration-200 ${
               satellite.name === selectedSatellite 
                 ? 'border-primary bg-primary/10 shadow-lg shadow-primary/20' 
                 : 'border-border bg-muted/50 hover:border-primary/50 hover:bg-muted/70'
-            }`}
-            onClick={() => onSelect(satellite.name)}
+            } ${satellite.visible === false ? 'opacity-50' : ''}`}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
+              <div 
+                className="flex items-center space-x-2 cursor-pointer flex-1"
+                onClick={() => onSelect(satellite.name)}
+              >
                 <span className={`w-2 h-2 rounded-full ${getStatusColor(satellite)}`}></span>
                 <span className="text-foreground font-mono text-sm">
                   {satellite.name}
@@ -62,9 +68,27 @@ export const SatelliteList: React.FC<SatelliteListProps> = ({
                   )}
                 </span>
               </div>
-              <Badge variant="outline" className="border-border text-foreground font-mono text-xs">
-                {((satellite.position?.alt ?? 0) * EARTH_RADIUS_KM).toFixed(0)}km
-              </Badge>
+              <div className="flex items-center space-x-2">
+                <Badge variant="outline" className="border-border text-foreground font-mono text-xs">
+                  {((satellite.position?.alt ?? 0) * EARTH_RADIUS_KM).toFixed(0)}km
+                </Badge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 p-0 hover:bg-primary/20"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleVisibility(satellite.name, !(satellite.visible ?? true));
+                  }}
+                  title={satellite.visible !== false ? 'Hide satellite' : 'Show satellite'}
+                >
+                  {satellite.visible !== false ? (
+                    <IconEye className="h-3 w-3" />
+                  ) : (
+                    <IconEyeOff className="h-3 w-3" />
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
         ))}

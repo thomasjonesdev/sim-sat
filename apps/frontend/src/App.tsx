@@ -14,6 +14,7 @@ import { TelemetryPanel } from './components/TelemetryPanel';
 import { SimulatorControls } from './components/SimulatorControls';
 import { SatelliteList } from './components/SatelliteList';
 import { FrequencyDisplay } from './components/FrequencyDisplay';
+import { TLEManager } from './components/TLEManager';
 
 function App() {
   const [socket, setSocket] = useState<Socket<ServerToClientEvents, ClientToServerEvents> | null>(null);
@@ -189,6 +190,13 @@ function App() {
     }
   };
 
+  const handleToggleSatelliteVisibility = (name: string, visible: boolean) => {
+    if (!socket) return;
+    
+    console.log(`🔘 Toggling visibility for ${name}: ${visible}`);
+    socket.emit('toggleSatelliteVisibility', name, visible);
+  };
+
   const selectedSatellite = config.selectedSatellite ? satellites.get(config.selectedSatellite) || null : null;
 
   if (!isConnected || !initialDataLoaded) {
@@ -270,6 +278,10 @@ function App() {
         <FrequencyDisplay 
           frequencyData={frequencyData}
         />
+        
+        <TLEManager 
+          socket={socket}
+        />
       </div>
 
       {/* Center - Globe visualization */}
@@ -289,6 +301,7 @@ function App() {
           satellites={satellites}
           selectedSatellite={config.selectedSatellite}
           onSelect={(name) => handleConfigChange({ selectedSatellite: name })}
+          onToggleVisibility={handleToggleSatelliteVisibility}
         />
         
         {/* Failures Card */}

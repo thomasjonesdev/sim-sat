@@ -42,7 +42,11 @@ io.on('connection', (socket) => {
   console.log(`Client connected: ${socket.id}`);
 
   // Send initial state to new client
-  socket.emit('simulationState', simulator.getState());
+  const state = simulator.getState();
+  socket.emit('simulationState', {
+    ...state,
+    failures: Array.from(state.failures) // Convert Set to Array for serialization
+  });
   
   // Send current satellite positions and orbital paths to new client
   simulator.sendInitialDataToClient(socket);
@@ -78,6 +82,42 @@ io.on('connection', (socket) => {
 
   socket.on('toggleOrbitalPath', (show: boolean) => {
     simulator.setShowPaths(show);
+  });
+
+  socket.on('toggleSatelliteVisibility', (name: string, visible: boolean) => {
+    simulator.setSatelliteVisibility(name, visible);
+  });
+
+  socket.on('updateTLEs', async () => {
+    console.log('🔄 TLE update requested by client');
+    try {
+      const success = await simulator.updateTLEs();
+      const message = success ? 'TLE update completed successfully' : 'TLE update failed';
+      io.emit('tleUpdateStatus', { success, message });
+    } catch (error) {
+      console.error('❌ TLE update error:', error);
+      io.emit('tleUpdateStatus', { 
+        success: false, 
+        message: `TLE update failed: ${error instanceof Error ? error.message : 'Unknown error'}` 
+      });
+    }
+  });
+
+  socket.on('checkTLEAges', () => {
+    console.log('🕒 TLE age check requested by client');
+    simulator.checkTLEAges();
+    
+    // Send TLE age status to client
+    const satellites = Object.keys(require('@sim-sat/shared').TLE_DATA).map(name => {
+      const age = simulator.getTLEAge(name) || 0;
+      let status: 'fresh' | 'warning' | 'old' = 'fresh';
+      if (age > 7) status = 'old';
+      else if (age > 3) status = 'warning';
+      
+      return { name, age, status };
+    });
+    
+    socket.emit('tleAgeStatus', { satellites });
   });
 
   socket.on('injectFailure', (type: string) => {

@@ -25,7 +25,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
   const followingRef = useRef<boolean>(false);
   const selectedSatelliteRef = useRef<SatelliteData | null>(null);
   const orbitControlsRef = useRef<any>(null);
-  const enhancementAttemptedRef = useRef<boolean>(false);
+  // const enhancementAttemptedRef = useRef<boolean>(false);
   const [isGlobeReady, setIsGlobeReady] = useState(false);
   const [globeMaterial, setGlobeMaterial] = useState<THREE.ShaderMaterial | null>(null);
   
@@ -68,12 +68,6 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       }
 
       void main() {
-        // SIMPLIFIED TEST: Just show the day texture first
-        // vec4 dayColor = texture2D(dayTexture, vUv);
-        // gl_FragColor = dayColor;
-        
-        // TODO: Uncomment below for full day/night cycle once basic texture works
-        
         float invLon = toRad(globeRotation.x);
         float invLat = -toRad(globeRotation.y);
         mat3 rotX = mat3(
@@ -92,10 +86,6 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
         vec4 nightColor = texture2D(nightTexture, vUv);
         float blendFactor = smoothstep(-0.1, 0.1, intensity);
         
-        // DEBUG: Visualize the blend factor
-        // Uncomment next line to see blend factor as grayscale (white=day, black=night)
-        // gl_FragColor = vec4(blendFactor, blendFactor, blendFactor, 1.0);
-        
         gl_FragColor = mix(nightColor, dayColor, blendFactor);
       }
     `
@@ -103,17 +93,17 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
 
   // Create the shader material exactly like the working example
   useEffect(() => {
-    console.log('🌅 Loading textures for day/night shader...');
+    // console.log('🌅 Loading textures for day/night shader...');
     
     Promise.all([
       new TextureLoader().loadAsync('/earth-day.jpg'),
       new TextureLoader().loadAsync('/earth-night.jpg')
     ]).then(([dayTexture, nightTexture]) => {
-      console.log('✅ Day/night textures loaded successfully');
-      console.log('🔍 Texture details:', {
-        dayTexture: { width: dayTexture.image?.width, height: dayTexture.image?.height },
-        nightTexture: { width: nightTexture.image?.width, height: nightTexture.image?.height }
-      });
+      // console.log('✅ Day/night textures loaded successfully');
+      // console.log('🔍 Texture details:', {
+      //   dayTexture: { width: dayTexture.image?.width, height: dayTexture.image?.height },
+      //   nightTexture: { width: nightTexture.image?.width, height: nightTexture.image?.height }
+      // });
       
       // Create shader material exactly like the working example
       const material = new ShaderMaterial({
@@ -127,26 +117,26 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
         fragmentShader: dayNightShader.fragmentShader
       });
       
-      console.log('🔍 Created shader material with uniforms:', {
-        dayTexture: !!material.uniforms.dayTexture.value,
-        nightTexture: !!material.uniforms.nightTexture.value,
-        sunPosition: material.uniforms.sunPosition.value,
-        globeRotation: material.uniforms.globeRotation.value
-      });
+      // console.log('🔍 Created shader material with uniforms:', {
+      //   dayTexture: !!material.uniforms.dayTexture.value,
+      //   nightTexture: !!material.uniforms.nightTexture.value,
+      //   sunPosition: material.uniforms.sunPosition.value,
+      //   globeRotation: material.uniforms.globeRotation.value
+      // });
       
       setGlobeMaterial(material);
-      console.log('🌍 Day/night shader material created and set');
+      // console.log('🌍 Day/night shader material created and set');
       
       // Initialize globe rotation to (0, 0) for testing
       material.uniforms.globeRotation.value.set(0, 0);
-      console.log('🔄 Initialized globe rotation to (0, 0)');
+      // console.log('🔄 Initialized globe rotation to (0, 0)');
       
       // Check for shader compilation errors
       material.needsUpdate = true;
       setTimeout(() => {
-        if (material.fragmentShader && material.vertexShader) {
-          console.log('✅ Shader compilation appears successful');
-        }
+        // if (material.fragmentShader && material.vertexShader) {
+        //   console.log('✅ Shader compilation appears successful');
+        // }
         
         // Check if the material was compiled successfully
         if (globeRef.current) {
@@ -157,9 +147,9 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
               const scene = globeRef.current.scene();
               const camera = globeRef.current.camera();
               renderer.render(scene, camera);
-              console.log('✅ Test render successful - no shader errors');
+              // console.log('✅ Test render successful - no shader errors');
             } catch (error) {
-              console.error('🚨 Shader render error:', error);
+              // console.error('🚨 Shader render error:', error);
             }
           }
         }
@@ -168,46 +158,44 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
         if (globeRef.current) {
           const currentPov = globeRef.current.pointOfView();
           if (currentPov) {
-            console.log('🔄 Forcing globe rotation update with material ready:', currentPov);
+            // console.log('🔄 Forcing globe rotation update with material ready:', currentPov);
             handleGlobeRotation({ lng: currentPov.lng || 0, lat: currentPov.lat || 0 });
           }
         }
       }, 100);
-    }).catch((error) => {
-      console.error('❌ Failed to load day/night textures:', error);
+    }).catch(() => {
+      // console.error('❌ Failed to load day/night textures:', error);
     });
   }, []);
 
-  // Update sun position in shader exactly like working example
+  // Update sun position in shader exactly like working example - this ensures day/night cycle updates
   useEffect(() => {
     if (globeMaterial) {
       // Debug: Log sun position data with full details
-      console.log('🔍 Sun position debug:', {
-        received: !!sunPosition,
-        data: sunPosition
-      });
+      // console.log('🔍 Sun position debug:', {
+      //   received: !!sunPosition,
+      //   data: sunPosition
+      // });
       
       if (sunPosition) {
         // Use the backend sun position - backend sends lng as longitude and lat as declination (which is correct)
         globeMaterial.uniforms.sunPosition.value.set(sunPosition.lng, sunPosition.lat);
-        console.log(`☀️ Sun position updated from backend: lng=${sunPosition.lng.toFixed(2)}°, lat=${sunPosition.lat.toFixed(2)}° (declination)`);
-        console.log(`🔍 Additional sun data: declination=${sunPosition.declination.toFixed(2)}°, rightAscension=${sunPosition.rightAscension.toFixed(2)}°`);
+        // console.log(`☀️ Sun position updated from backend: lng=${sunPosition.lng.toFixed(2)}°, lat=${sunPosition.lat.toFixed(2)}° (declination)`);
+        // console.log(`🔍 Additional sun data: declination=${sunPosition.declination.toFixed(2)}°, rightAscension=${sunPosition.rightAscension.toFixed(2)}°`);
+        
+        // Force shader update to ensure day/night cycle responds to sun position changes
+        globeMaterial.needsUpdate = true;
       } else {
         // Fallback: Use a test sun position that should definitely show day/night terminator
         const testSunLng = 0; // Greenwich longitude (noon)
         const testSunLat = 0; // Equatorial position
         globeMaterial.uniforms.sunPosition.value.set(testSunLng, testSunLat);
-        console.log(`☀️ Using fallback test sun position: lng=${testSunLng}°, lat=${testSunLat}° (should show clear day/night)`);
+        // console.log(`☀️ Using fallback test sun position: lng=${testSunLng}°, lat=${testSunLat}° (should show clear day/night)`);
       }
       
       // Debug: Log the actual uniform values that the shader will receive
-      const uniformValue = globeMaterial.uniforms.sunPosition.value;
-      console.log(`🔍 Shader uniform sunPosition set to: (${uniformValue.x.toFixed(2)}, ${uniformValue.y.toFixed(2)})`);
-      
-      // Additional test: Try setting a very obvious sun position for debugging
-      // Uncomment the next line to force sun directly over Greenwich at noon (should show clear day/night)
-      // globeMaterial.uniforms.sunPosition.value.set(0, 0);
-      // console.log('🧪 DEBUG: Forced sun position to (0, 0) for testing - should show day/night terminator');
+      // const uniformValue = globeMaterial.uniforms.sunPosition.value;
+      // console.log(`🔍 Shader uniform sunPosition set to: (${uniformValue.x.toFixed(2)}, ${uniformValue.y.toFixed(2)})`);
     }
   }, [sunPosition, globeMaterial]);
 
@@ -215,24 +203,33 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
   const handleGlobeRotation = useCallback((coords: { lng: number; lat: number }) => {
     if (globeMaterial && coords) {
       globeMaterial.uniforms.globeRotation.value.set(coords.lng, coords.lat);
-      console.log(`🌍 Globe rotation updated: lng=${coords.lng.toFixed(1)}°, lat=${coords.lat.toFixed(1)}°`);
+      // console.log(`🌍 Globe rotation updated: lng=${coords.lng.toFixed(1)}°, lat=${coords.lat.toFixed(1)}°`);
       
       // Debug: Log the actual uniform values
-      const uniformValue = globeMaterial.uniforms.globeRotation.value;
-      console.log(`🔍 Shader uniform globeRotation set to: (${uniformValue.x}, ${uniformValue.y})`);
+      // const uniformValue = globeMaterial.uniforms.globeRotation.value;
+      // console.log(`🔍 Shader uniform globeRotation set to: (${uniformValue.x}, ${uniformValue.y})`);
+      
+      // Force shader update to ensure changes are reflected
+      globeMaterial.needsUpdate = true;
     } else {
-      console.log('⚠️ Globe rotation update skipped:', { 
-        hasMaterial: !!globeMaterial, 
-        hasCoords: !!coords,
-        coords 
-      });
+      // console.log('⚠️ Globe rotation update skipped:', { 
+      //   hasMaterial: !!globeMaterial, 
+      //   hasCoords: !!coords,
+      //   coords 
+      // });
     }
   }, [globeMaterial]);
 
   // Memoize satellite objects to prevent unnecessary re-renders affecting paths
   const satelliteObjectsMemo = useMemo(() => {
     return satellites
-      .filter(sat => sat && sat.position && sat.position.lat !== undefined && sat.position.lng !== undefined)
+      .filter(sat => 
+        sat && 
+        sat.position && 
+        sat.position.lat !== undefined && 
+        sat.position.lng !== undefined && 
+        sat.visible !== false // Only filter out satellites explicitly marked as not visible
+      )
       .map(sat => ({
         name: sat.name,
         lat: sat.position.lat,
@@ -249,7 +246,16 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     if (!config.showPaths) return [];
     
     return orbitalPaths
-      .filter(path => path && path.coords && Array.isArray(path.coords) && path.coords.length > 10)
+      .filter(path => {
+        // Filter out paths for satellites that have valid coordinates
+        if (!path || !path.coords || !Array.isArray(path.coords) || path.coords.length <= 10) {
+          return false;
+        }
+        
+        // Filter out paths for satellites that are explicitly hidden
+        const satellite = satellites.find(sat => sat.name === path.name);
+        return satellite?.visible !== false;
+      })
       .map(path => ({
         name: path.name,
         coords: path.coords.map(coord => ({
@@ -259,18 +265,18 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
         })),
         color: path.color || '#ffffff'
       }));
-  }, [orbitalPaths, config.showPaths]);
+  }, [orbitalPaths, config.showPaths, satellites]);
 
   // Initialize globe and orbit controls
   useEffect(() => {
     if (globeRef.current && !isGlobeReady) {
-      console.log('🌍 Globe ready, initializing orbit controls...');
+      // console.log('🌍 Globe ready, initializing orbit controls...');
       
       // Wait a bit for globe to fully initialize
       const tryInitializeControls = (attempt = 1) => {
-        console.log(`🔄 Attempting to initialize controls (attempt ${attempt})`);
+        // console.log(`🔄 Attempting to initialize controls (attempt ${attempt})`);
         const controls = globeRef.current?.controls();
-        console.log('🎮 Controls object:', controls);
+        // console.log('🎮 Controls object:', controls);
         
         if (controls) {
           orbitControlsRef.current = controls;
@@ -285,13 +291,13 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
           
           // Set up event listeners for user interaction detection
           const onControlsStart = () => {
-            console.log('🎮 User interaction started - pausing follow mode');
+            // console.log('🎮 User interaction started - pausing follow mode');
             userInteractingRef.current = true;
             lastUserInteractionRef.current = Date.now();
           };
           
           const onControlsEnd = () => {
-            console.log('🎮 User interaction ended');
+            // console.log('🎮 User interaction ended');
             lastUserInteractionRef.current = Date.now();
             // Don't immediately set userInteractingRef to false - let the timeout handle it
           };
@@ -299,15 +305,15 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
           controls.addEventListener('start', onControlsStart);
           controls.addEventListener('end', onControlsEnd);
           
-          console.log('✅ Orbit controls initialized with interaction detection');
+          // console.log('✅ Orbit controls initialized with interaction detection');
           setIsGlobeReady(true);
-          console.log('🎯 Globe ready state set to true');
+          // console.log('🎯 Globe ready state set to true');
         } else {
-          console.log(`❌ Controls not available on attempt ${attempt}`);
+          // console.log(`❌ Controls not available on attempt ${attempt}`);
           if (attempt < 5) {
             setTimeout(() => tryInitializeControls(attempt + 1), 1000);
           } else {
-            console.log('❌ Failed to initialize controls after 5 attempts, setting ready anyway');
+            // console.log('❌ Failed to initialize controls after 5 attempts, setting ready anyway');
             setIsGlobeReady(true);
           }
         }
@@ -323,7 +329,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     const checkUserInteraction = setInterval(() => {
       if (userInteractingRef.current && 
           Date.now() - lastUserInteractionRef.current >= 3000) {
-        console.log('🎮 Resuming follow mode after inactivity');
+        // console.log('🎮 Resuming follow mode after inactivity');
         userInteractingRef.current = false;
       }
     }, 1000);
@@ -362,10 +368,10 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
               altitude: newAlt
             }, 0); // 0 duration for smooth manual transition
             
-            console.log(`🎯 Following ${currentSatellite.name}: lat=${newLat.toFixed(2)}, lng=${newLng.toFixed(2)}, alt=${newAlt.toFixed(2)}`);
+            // console.log(`🎯 Following ${currentSatellite.name}: lat=${newLat.toFixed(2)}, lng=${newLng.toFixed(2)}, alt=${newAlt.toFixed(2)}`);
             
           } catch (error) {
-            console.warn('Follow mode update failed:', error);
+            // console.warn('Follow mode update failed:', error);
           }
         }
       }
@@ -379,7 +385,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     let followInterval: NodeJS.Timeout;
     
     if (config.isFollowing && selectedSatellite) {
-      console.log(`🎯 Starting follow mode for ${selectedSatellite.name}`);
+      // console.log(`🎯 Starting follow mode for ${selectedSatellite.name}`);
       
       // Use requestAnimationFrame for smoother updates
       const updateFollow = () => {
@@ -398,7 +404,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       }, 50);
       
     } else if (!config.isFollowing) {
-      console.log('🎯 Follow mode disabled');
+      // console.log('🎯 Follow mode disabled');
     }
 
     return () => {
@@ -451,13 +457,14 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     return mesh;
   }, [selectedSatellite]);
 
-  console.log('🌍 Globe rendering - Satellites:', satelliteObjectsMemo.length, 'Dynamic Orbital Paths:', pathData.length);
-  console.log('📊 Following status:', {
-    isFollowing: config.isFollowing,
-    selectedSatellite: selectedSatellite?.name,
-    userInteracting: userInteractingRef.current,
-    globeReady: isGlobeReady
-  });
+  // Debugging info (now commented out)
+  // console.log('🌍 Globe rendering - Satellites:', satelliteObjectsMemo.length, 'Dynamic Orbital Paths:', pathData.length);
+  // console.log('📊 Following status:', {
+  //   isFollowing: config.isFollowing,
+  //   selectedSatellite: selectedSatellite?.name,
+  //   userInteracting: userInteractingRef.current,
+  //   globeReady: isGlobeReady
+  // });
 
   return (
     <Globe
@@ -469,9 +476,6 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       
       // Use the custom day/night shader material
       {...(globeMaterial && { globeMaterial })}
-      
-      // DEBUG: Uncomment the next line to test with just the day texture (no shader)
-      // globeImageUrl="/earth-day.jpg"
       
       waitForGlobeReady={false}
       
@@ -512,46 +516,46 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       
       // Callback when globe is ready
       onGlobeReady={() => {
-        console.log('🌍 Globe initialization complete');
+        // console.log('🌍 Globe initialization complete');
         
         // Debug: Check if our custom material is applied
         setTimeout(() => {
           if (globeRef.current) {
             const scene = globeRef.current.scene();
-            console.log('🔍 Checking globe material application...');
+            // console.log('🔍 Checking globe material application...');
             
             scene?.traverse((child: any) => {
               if (child.type === 'Mesh' && child.geometry?.type === 'SphereGeometry') {
-                console.log('🌍 Found globe mesh:', {
-                  materialType: child.material?.type,
-                  isShaderMaterial: child.material?.type === 'ShaderMaterial',
-                  hasUniforms: !!(child.material?.uniforms),
-                  uniformKeys: child.material?.uniforms ? Object.keys(child.material.uniforms) : [],
-                  visible: child.visible
-                });
+                // console.log('🌍 Found globe mesh:', {
+                //   materialType: child.material?.type,
+                //   isShaderMaterial: child.material?.type === 'ShaderMaterial',
+                //   hasUniforms: !!(child.material?.uniforms),
+                //   uniformKeys: child.material?.uniforms ? Object.keys(child.material.uniforms) : [],
+                //   visible: child.visible
+                // });
                 
-                if (child.material?.type === 'ShaderMaterial') {
-                  console.log('✅ Shader material is applied to globe');
-                  console.log('🔍 Shader uniforms:', {
-                    sunPosition: child.material.uniforms.sunPosition?.value,
-                    globeRotation: child.material.uniforms.globeRotation?.value
-                  });
-                } else {
-                  console.log('⚠️ Globe is not using shader material, using:', child.material?.type);
-                }
+                // if (child.material?.type === 'ShaderMaterial') {
+                //   console.log('✅ Shader material is applied to globe');
+                //   console.log('🔍 Shader uniforms:', {
+                //     sunPosition: child.material.uniforms.sunPosition?.value,
+                //     globeRotation: child.material.uniforms.globeRotation?.value
+                //   });
+                // } else {
+                //   console.log('⚠️ Globe is not using shader material, using:', child.material?.type);
+                // }
               }
             });
             
             // Check for WebGL errors
             const renderer = globeRef.current.renderer();
             if (renderer && renderer.getContext) {
-              const gl = renderer.getContext();
-              const glError = gl.getError();
-              if (glError !== gl.NO_ERROR) {
-                console.error('🚨 WebGL Error:', glError);
-              } else {
-                console.log('✅ No WebGL errors detected');
-              }
+              // const gl = renderer.getContext();
+              // const glError = gl.getError();
+              // if (glError !== gl.NO_ERROR) {
+              //   console.error('🚨 WebGL Error:', glError);
+              // } else {
+              //   console.log('✅ No WebGL errors detected');
+              // }
             }
           }
         }, 1000); // Wait a second for material to be applied
@@ -559,17 +563,17 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
         // Force a re-render to trigger controls initialization
         if (!isGlobeReady) {
           setTimeout(() => {
-            console.log('🔄 Globe ready callback - attempting to initialize controls');
+            // console.log('🔄 Globe ready callback - attempting to initialize controls');
             const controls = globeRef.current?.controls();
             if (controls && !isGlobeReady) {
-              console.log('✅ Controls available via onGlobeReady callback');
+              // console.log('✅ Controls available via onGlobeReady callback');
               setIsGlobeReady(true);
               
               // Force an initial globe rotation update to ensure uniforms are set
               setTimeout(() => {
                 const initialPov = globeRef.current?.pointOfView();
                 if (initialPov) {
-                  console.log('🔄 Triggering initial globe rotation update with current POV:', initialPov);
+                  // console.log('🔄 Triggering initial globe rotation update with current POV:', initialPov);
                   handleGlobeRotation({ lng: initialPov.lng || 0, lat: initialPov.lat || 0 });
                 }
               }, 500);

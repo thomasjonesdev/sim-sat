@@ -56,6 +56,31 @@ export interface TLEData {
   color: string;
 }
 
+export interface OrbitalParameters {
+  // TLE Data
+  tle: string;
+  epoch: number;
+  
+  // Keplerian Elements
+  inclination: number; // degrees
+  rightAscension: number; // degrees
+  eccentricity: number; // dimensionless
+  argumentOfPerigee: number; // degrees
+  meanAnomaly: number; // degrees
+  meanMotion: number; // revolutions per day
+  
+  // Computed Parameters
+  semiMajorAxis: number; // km
+  period: number; // minutes
+  apogee: number; // km (apostasis for Earth orbit)
+  perigee: number; // km (peristasis for Earth orbit)
+  
+  // Current Anomaly Angles
+  trueAnomaly: number; // degrees
+  eccentricAnomaly: number; // degrees
+  meanAnomalyCurrent: number; // degrees (updated from current time)
+}
+
 export interface SatelliteData {
   name: string;
   satrec: any; // satellite.js satrec object
@@ -63,7 +88,9 @@ export interface SatelliteData {
   position: SatellitePosition;
   velocity: Velocity;
   telemetry: SatelliteTelemetry;
+  orbitalParameters?: OrbitalParameters;
   active: boolean;
+  visible: boolean;
 }
 
 export interface OrbitalPath {
@@ -107,7 +134,7 @@ export interface BroadcastState {
 // WebSocket Events
 export interface ServerToClientEvents {
   telemetryUpdate: (data: {
-    satellites: Array<{ name: string; position: SatellitePosition; velocity: Velocity; telemetry: SatelliteTelemetry; active: boolean; color: string }>;
+    satellites: Array<{ name: string; position: SatellitePosition; velocity: Velocity; telemetry: SatelliteTelemetry; orbitalParameters?: OrbitalParameters; active: boolean; visible: boolean; color: string }>;
     simulationTime: Date;
     sunPosition: SunPosition;
   }) => void;
@@ -116,6 +143,8 @@ export interface ServerToClientEvents {
   }) => void;
   simulationState: (state: BroadcastState) => void;
   frequencyUpdate: (data: { actualFreq: number; dataPoints: number; simTime: string }) => void;
+  tleUpdateStatus: (data: { success: boolean; message: string; updated?: string[] }) => void;
+  tleAgeStatus: (data: { satellites: Array<{ name: string; age: number; status: 'fresh' | 'warning' | 'old' }> }) => void;
 }
 
 export interface ClientToServerEvents {
@@ -127,6 +156,9 @@ export interface ClientToServerEvents {
   toggleRealTime: () => void;
   followSatellite: (follow: boolean) => void;
   toggleOrbitalPath: (show: boolean) => void;
+  toggleSatelliteVisibility: (name: string, visible: boolean) => void;
+  updateTLEs: () => void;
+  checkTLEAges: () => void;
   injectFailure: (type: string) => void;
   removeFailure: (type: string) => void;
 }
