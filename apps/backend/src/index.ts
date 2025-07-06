@@ -4,6 +4,7 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import { SatelliteSimulator } from './simulator.js';
 import type { ServerToClientEvents, ClientToServerEvents } from '@sim-sat/shared';
+import { TLE_DATA } from '@sim-sat/shared';
 
 const app = express();
 const server = createServer(app);
@@ -108,7 +109,7 @@ io.on('connection', (socket) => {
     simulator.checkTLEAges();
     
     // Send TLE age status to client
-    const satellites = Object.keys(require('@sim-sat/shared').TLE_DATA).map(name => {
+    const satellites = Object.keys(TLE_DATA).map(name => {
       const age = simulator.getTLEAge(name) || 0;
       let status: 'fresh' | 'warning' | 'old' = 'fresh';
       if (age > 7) status = 'old';

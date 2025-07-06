@@ -162,10 +162,10 @@ export const TLEManager: React.FC<TLEManagerProps> = ({ socket }) => {
 
         {/* Info Text */}
         <div className="text-xs text-muted-foreground font-mono pt-2 border-t border-border">
-          <div className="mb-1">📡 Auto-updates: Every 24 hours</div>
-          <div className="mb-1">🟢 Fresh: &le;3 days</div>
-          <div className="mb-1">🟡 Warning: 4-7 days</div>
-          <div>🔴 Old: &gt;7 days</div>
+          <div className="mb-1">Auto-updates: Every 24 hours</div>
+          <div className="mb-1">Fresh: &le;3 days</div>
+          <div className="mb-1">Warning: 4-7 days</div>
+          <div>Old: &gt;7 days</div>
         </div>
       </CardContent>
     </Card>

@@ -49,7 +49,7 @@ function App() {
     });
 
     newSocket.on(SOCKET_EVENTS.TELEMETRY_UPDATE, (data) => {
-      console.log('📡 Received telemetry update:', data.satellites.length, 'satellites');
+      // console.log('📡 Received telemetry update:', data.satellites.length, 'satellites');
       const satelliteMap = new Map<string, SatelliteData>();
       data.satellites.forEach((sat: any) => {
         satelliteMap.set(sat.name, sat);
@@ -59,23 +59,23 @@ function App() {
       // Update sun position for day/night cycle
       if (data.sunPosition) {
         setSunPosition(data.sunPosition);
-        console.log('☀️ Sun position updated:', data.sunPosition);
+        // console.log('☀️ Sun position updated:', data.sunPosition);
       }
       
       // Mark initial data as loaded when we receive satellites
       if (!initialDataLoaded && data.satellites.length > 0) {
-        console.log('✅ Initial satellite data loaded, enabling globe rendering');
+        // console.log('✅ Initial satellite data loaded, enabling globe rendering');
         setInitialDataLoaded(true);
       }
     });
 
     newSocket.on(SOCKET_EVENTS.ORBITAL_PATHS_UPDATE, (data) => {
-      console.log('🔄 Received dynamic orbital paths update:', data.orbitalPaths.length, 'satellites');
+      // console.log('🔄 Received dynamic orbital paths update:', data.orbitalPaths.length, 'satellites');
       data.orbitalPaths.forEach((path: OrbitalPath) => {
-        console.log(`  - ${path.name}: ${path.coords.length} points (dynamic segment)`);
+        // console.log(`  - ${path.name}: ${path.coords.length} points (dynamic segment)`);
       });
       setOrbitalPaths(data.orbitalPaths);
-      console.log('🎯 Dynamic orbital paths updated, rendering centered on satellites');
+      // console.log('🎯 Dynamic orbital paths updated, rendering centered on satellites');
     });
 
     newSocket.on(SOCKET_EVENTS.SIMULATION_STATE, (state) => {
@@ -124,7 +124,7 @@ function App() {
     if (followingSetByUserRef.current) {
       const timeout = setTimeout(() => {
         followingSetByUserRef.current = false;
-        console.log('🔄 Reset user following flag - backend can now override');
+        // console.log('🔄 Reset user following flag - backend can now override');
       }, 10000); // 10 seconds
       
       return () => clearTimeout(timeout);
@@ -160,7 +160,7 @@ function App() {
       socket.emit('followSatellite', newConfig.isFollowing);
     }
     if (newConfig.showPaths !== undefined) {
-      console.log('🔄 Toggling orbital paths:', newConfig.showPaths);
+      // console.log('🔄 Toggling orbital paths:', newConfig.showPaths);
       socket.emit('toggleOrbitalPath', newConfig.showPaths);
     }
   };
@@ -193,7 +193,7 @@ function App() {
   const handleToggleSatelliteVisibility = (name: string, visible: boolean) => {
     if (!socket) return;
     
-    console.log(`🔘 Toggling visibility for ${name}: ${visible}`);
+    // console.log(`🔘 Toggling visibility for ${name}: ${visible}`);
     socket.emit('toggleSatelliteVisibility', name, visible);
   };
 
@@ -263,7 +263,7 @@ function App() {
           <span>{satellites.size} SATELLITES • {orbitalPaths.length} PATHS</span>
           {config.isFollowing && selectedSatellite && (
             <div className="px-2 py-1 bg-primary/20 border border-primary/30 rounded text-primary">
-              🎯 FOLLOWING {selectedSatellite.name}
+              FOLLOWING {selectedSatellite.name}
             </div>
           )}
         </div>
