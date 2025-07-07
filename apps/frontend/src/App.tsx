@@ -71,9 +71,9 @@ function App() {
 
     newSocket.on(SOCKET_EVENTS.ORBITAL_PATHS_UPDATE, (data) => {
       // console.log('🔄 Received dynamic orbital paths update:', data.orbitalPaths.length, 'satellites');
-      data.orbitalPaths.forEach((path: OrbitalPath) => {
-        // console.log(`  - ${path.name}: ${path.coords.length} points (dynamic segment)`);
-      });
+      // data.orbitalPaths.forEach((path: OrbitalPath) => {
+      //   console.log(`  - ${path.name}: ${path.coords.length} points (dynamic segment)`);
+      // });
       setOrbitalPaths(data.orbitalPaths);
       // console.log('🎯 Dynamic orbital paths updated, rendering centered on satellites');
     });
@@ -162,6 +162,14 @@ function App() {
     if (newConfig.showPaths !== undefined) {
       // console.log('🔄 Toggling orbital paths:', newConfig.showPaths);
       socket.emit('toggleOrbitalPath', newConfig.showPaths);
+    }
+    if (newConfig.orbitalPathOrbits !== undefined) {
+      console.log('🛰️ User changed orbital path orbits:', newConfig.orbitalPathOrbits);
+      socket.emit('setOrbitalPathOrbits', newConfig.orbitalPathOrbits);
+    }
+    if (newConfig.orbitalPathResolution !== undefined) {
+      console.log('🛰️ User changed orbital path resolution:', newConfig.orbitalPathResolution);
+      socket.emit('setOrbitalPathResolution', newConfig.orbitalPathResolution);
     }
   };
 

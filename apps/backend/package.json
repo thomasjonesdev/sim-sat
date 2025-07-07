@@ -7,7 +7,11 @@
     "dev": "tsx watch src/index.ts --port 3001",
     "build": "tsc",
     "start": "node dist/index.js",
-    "lint": "eslint src/**/*.ts"
+    "lint": "eslint src/**/*.ts",
+    "test": "vitest",
+    "test:watch": "vitest --watch",
+    "test:coverage": "vitest --coverage",
+    "test:ui": "vitest --ui"
   },
   "dependencies": {
     "@sim-sat/shared": "1.0.0",
@@ -21,8 +25,12 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/node": "^20.10.6",
+    "@types/supertest": "^6.0.2",
     "eslint": "^9.9.0",
+    "socket.io-client": "^4.7.4",
+    "supertest": "^6.3.3",
     "tsx": "^4.7.0",
-    "typescript": "^5.5.3"
+    "typescript": "^5.5.3",
+    "vitest": "^1.0.4"
   }
 }

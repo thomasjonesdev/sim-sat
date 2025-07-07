@@ -14,7 +14,22 @@
     "install:all": "yarn install",
     "lint": "yarn workspace @sim-sat/frontend lint && yarn workspace @sim-sat/backend lint",
     "lint:frontend": "yarn workspace @sim-sat/frontend lint",
-    "lint:backend": "yarn workspace @sim-sat/backend lint"
+    "lint:backend": "yarn workspace @sim-sat/backend lint",
+    "test": "yarn test:shared && yarn test:backend && yarn test:frontend",
+    "test:shared": "yarn workspace @sim-sat/shared test",
+    "test:frontend": "yarn workspace @sim-sat/frontend test",
+    "test:backend": "yarn workspace @sim-sat/backend test",
+    "test:watch": "concurrently \"yarn workspace @sim-sat/shared test:watch\" \"yarn workspace @sim-sat/backend test:watch\" \"yarn workspace @sim-sat/frontend test:watch\"",
+    "test:coverage": "yarn test:coverage:shared && yarn test:coverage:backend && yarn test:coverage:frontend && yarn test:coverage:report",
+    "test:coverage:shared": "yarn workspace @sim-sat/shared test:coverage",
+    "test:coverage:frontend": "yarn workspace @sim-sat/frontend test:coverage",
+    "test:coverage:backend": "yarn workspace @sim-sat/backend test:coverage",
+    "test:coverage:report": "node scripts/coverage-report.js",
+    "test:integration": "yarn test:integration:frontend && yarn test:integration:backend",
+    "test:integration:frontend": "yarn workspace @sim-sat/frontend test src/test/integration/",
+    "test:integration:backend": "yarn workspace @sim-sat/backend test src/test/integration/",
+    "test:all": "yarn test && yarn test:integration",
+    "test:ci": "yarn test:coverage && yarn test:integration"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",

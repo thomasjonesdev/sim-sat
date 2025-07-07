@@ -31,7 +31,9 @@ export const DEFAULT_CONFIG = {
   isRunning: true,
   selectedSatellite: 'COSMOS-2543',
   showPaths: true,
-  isFollowing: false
+  isFollowing: false,
+  orbitalPathOrbits: 1, // Show 1 orbit by default
+  orbitalPathResolution: 2 // 2 minutes per point for smooth paths
 };
 
 export const EARTH_RADIUS_KM = 6371;
@@ -49,6 +51,8 @@ export const SOCKET_EVENTS = {
   TOGGLE_REAL_TIME: 'toggleRealTime',
   FOLLOW_SATELLITE: 'followSatellite',
   TOGGLE_ORBITAL_PATH: 'toggleOrbitalPath',
+  SET_ORBITAL_PATH_ORBITS: 'setOrbitalPathOrbits',
+  SET_ORBITAL_PATH_RESOLUTION: 'setOrbitalPathResolution',
   INJECT_FAILURE: 'injectFailure',
   REMOVE_FAILURE: 'removeFailure'
 } as const;

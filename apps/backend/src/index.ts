@@ -85,6 +85,14 @@ io.on('connection', (socket) => {
     simulator.setShowPaths(show);
   });
 
+  socket.on('setOrbitalPathOrbits', (orbits: number) => {
+    simulator.setOrbitalPathOrbits(orbits);
+  });
+
+  socket.on('setOrbitalPathResolution', (resolution: number) => {
+    simulator.setOrbitalPathResolution(resolution);
+  });
+
   socket.on('toggleSatelliteVisibility', (name: string, visible: boolean) => {
     simulator.setSatelliteVisibility(name, visible);
   });

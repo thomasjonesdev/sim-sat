@@ -158,6 +158,25 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
                 <IconRoute size={12} className="mr-2 inline" />
                 Orbital Paths
               </button>
+              <div className="border-t border-border my-1"></div>
+              <div className="px-3 py-2 text-xs font-mono text-muted-foreground">
+                Orbits: {config.orbitalPathOrbits || 1}
+              </div>
+              <div className="px-3 py-1 space-y-1">
+                <div className="grid grid-cols-3 gap-1">
+                  {[1, 2, 3].map((orbits) => (
+                    <button
+                      key={orbits}
+                      onClick={() => onConfigChange({ orbitalPathOrbits: orbits })}
+                      className={`px-2 py-1 text-xs font-mono rounded transition-colors ${
+                        (config.orbitalPathOrbits || 1) === orbits ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                      }`}
+                    >
+                      {orbits}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <button
                 onClick={() => resetView()}
                 className="w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors text-foreground"
@@ -313,6 +332,49 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
             <IconEye size={16} className="mr-2" />
             RESET VIEW
           </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-card border-border">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
+            Orbital Paths
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground font-mono text-sm">Orbits</span>
+              <span className="text-foreground font-mono text-sm">{config.orbitalPathOrbits || 1}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {[1, 2, 3].map((orbits) => (
+                <Button
+                  key={orbits}
+                  variant={(config.orbitalPathOrbits || 1) === orbits ? "default" : "outline"}
+                  onClick={() => onConfigChange({ orbitalPathOrbits: orbits })}
+                  className="font-mono text-xs"
+                  size="sm"
+                >
+                  {orbits}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground font-mono text-sm">Resolution</span>
+              <span className="text-foreground font-mono text-sm">{config.orbitalPathResolution || 2}m</span>
+            </div>
+            <Slider
+              value={[config.orbitalPathResolution || 2]}
+              onValueChange={(value: number[]) => onConfigChange({ orbitalPathResolution: value[0] })}
+              max={10}
+              min={0.5}
+              step={0.5}
+              className="w-full"
+            />
+          </div>
         </CardContent>
       </Card>
 

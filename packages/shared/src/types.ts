@@ -106,6 +106,8 @@ export interface SimulationConfig {
   selectedSatellite: string | null;
   showPaths: boolean;
   isFollowing: boolean;
+  orbitalPathOrbits: number; // Number of orbits to show in path (1, 2, or 3)
+  orbitalPathResolution: number; // Minutes per path point (affects smoothness)
 }
 
 export interface FailureTypes {
@@ -156,6 +158,8 @@ export interface ClientToServerEvents {
   toggleRealTime: () => void;
   followSatellite: (follow: boolean) => void;
   toggleOrbitalPath: (show: boolean) => void;
+  setOrbitalPathOrbits: (orbits: number) => void;
+  setOrbitalPathResolution: (resolution: number) => void;
   toggleSatelliteVisibility: (name: string, visible: boolean) => void;
   updateTLEs: () => void;
   checkTLEAges: () => void;

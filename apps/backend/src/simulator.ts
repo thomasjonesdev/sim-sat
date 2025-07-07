@@ -69,12 +69,25 @@ export class SatelliteSimulator {
     const path: [number, number, number][] = [];
     
     try {
-      // Calculate moving window of orbital path centered on satellite's current position
-      // This creates a "sliding window" that moves with the satellite showing trajectory behind and ahead
-      const segmentMinutes = 106; // Extended coverage for maximum orbital visibility
-      const timeStepMinutes = 1; // 1-minute intervals for smoother paths
-      const pointsBehind = 53; // 53 minutes of past trajectory
-      const pointsAhead = 53; // 53 minutes of future trajectory
+      // Get orbital parameters to calculate proper time coverage
+      const orbitalParams = this.getOrbitalParameters(satelliteName, currentTime);
+      if (!orbitalParams) {
+        console.error(`No orbital parameters found for ${satelliteName}`);
+        return path;
+      }
+      
+      // Calculate total time to cover based on number of orbits
+      const totalMinutes = orbitalParams.period * this.config.orbitalPathOrbits;
+      const timeStepMinutes = this.config.orbitalPathResolution;
+      
+      // Calculate how many points we need
+      const totalPoints = Math.ceil(totalMinutes / timeStepMinutes);
+      
+      // Center the path around current position
+      const pointsBehind = Math.floor(totalPoints / 2);
+      const pointsAhead = totalPoints - pointsBehind - 1; // -1 for current position
+      
+      console.log(`Calculating orbital path for ${satelliteName}: ${this.config.orbitalPathOrbits} orbit(s), ${orbitalParams.period.toFixed(1)} min period, ${totalMinutes.toFixed(1)} min total, ${totalPoints} points`);
       
       const currentTimestamp = currentTime.getTime();
       
@@ -106,7 +119,7 @@ export class SatelliteSimulator {
         }
       }
       
-      console.log(`Calculated dynamic orbital path for ${satelliteName}: ${path.length} points (${pointsBehind} behind, 1 current, ${pointsAhead} ahead) - ${segmentMinutes} minute window`);
+      console.log(`Calculated dynamic orbital path for ${satelliteName}: ${path.length} points (${pointsBehind} behind, 1 current, ${pointsAhead} ahead) - ${totalMinutes.toFixed(1)} minute window`);
       
     } catch (error) {
       console.error(`Error calculating dynamic orbital path for ${satelliteName}:`, error);
@@ -352,6 +365,8 @@ export class SatelliteSimulator {
   }
 
   private emitTelemetryUpdate(): void {
+    if (!this.io) return;
+    
     const satellites = Array.from(this.satellites.values()).map(sat => ({
       name: sat.name,
       position: sat.position,
@@ -374,6 +389,8 @@ export class SatelliteSimulator {
   }
 
   private emitOrbitalPaths(): void {
+    if (!this.io) return;
+    
     const orbitalPaths: OrbitalPath[] = Array.from(this.orbitalPaths.entries())
       .filter(([name, path]) => path.length > 1)
       .map(([name, path]) => ({
@@ -393,6 +410,8 @@ export class SatelliteSimulator {
   }
 
   private emitFrequencyUpdate(): void {
+    if (!this.io) return;
+    
     const now = performance.now();
     
     if (now - this.lastFreqUpdate >= 1000) {
@@ -417,6 +436,7 @@ export class SatelliteSimulator {
 
   // Public API methods
   public start(): void {
+    this.config.isRunning = true; // Set isRunning to true when starting
     this.restartUpdateLoop();
     // Calculate initial dynamic orbital paths
     this.updateDynamicOrbitalPaths();
@@ -426,6 +446,7 @@ export class SatelliteSimulator {
     
     // Check current TLE ages
     this.tleUpdater.checkTLEAges();
+    this.broadcastConfig(); // Broadcast the configuration change
     
     console.log('Satellite simulator started with dynamic orbital paths and TLE auto-updates');
   }
@@ -435,7 +456,9 @@ export class SatelliteSimulator {
       clearInterval(this.updateLoop);
       this.updateLoop = null;
     }
+    this.config.isRunning = false; // Actually update the isRunning state
     this.tleUpdater.stopAutoUpdates();
+    this.broadcastConfig(); // Broadcast the configuration change
     console.log('🛑 Satellite simulator stopped');
   }
 
@@ -472,6 +495,8 @@ export class SatelliteSimulator {
 
   public resetSimulation(): void {
     this.simulationTime = new Date();
+    this.telemetryCounter = 0; // Reset telemetry counter
+    this.config.selectedSatellite = null; // Reset selected satellite
     this.orbitalPaths.forEach(path => path.length = 0);
     this.failures.clear();
     this.satellites.forEach((sat) => {
@@ -501,6 +526,24 @@ export class SatelliteSimulator {
     this.config.showPaths = show;
     // Always emit current orbital paths when toggled (frontend will handle show/hide)
     this.emitOrbitalPaths();
+    this.broadcastConfig();
+  }
+
+  public setOrbitalPathOrbits(orbits: number): void {
+    // Clamp orbits to valid range (1-3)
+    this.config.orbitalPathOrbits = Math.max(1, Math.min(3, orbits));
+    console.log(`🛰️ Orbital path orbits set to: ${this.config.orbitalPathOrbits}`);
+    // Recalculate paths with new orbit count
+    this.updateDynamicOrbitalPaths();
+    this.broadcastConfig();
+  }
+
+  public setOrbitalPathResolution(resolution: number): void {
+    // Clamp resolution to reasonable range (0.5-10 minutes)
+    this.config.orbitalPathResolution = Math.max(0.5, Math.min(10, resolution));
+    console.log(`🛰️ Orbital path resolution set to: ${this.config.orbitalPathResolution} minutes`);
+    // Recalculate paths with new resolution
+    this.updateDynamicOrbitalPaths();
     this.broadcastConfig();
   }
 
@@ -543,13 +586,30 @@ export class SatelliteSimulator {
     this.tleUpdater.checkTLEAges();
   }
 
+  // Add missing methods that tests expect
+  public getConfig(): SimulationConfig {
+    return this.config;
+  }
 
+  public getSatellites(): Map<string, SatelliteData> {
+    return this.satellites;
+  }
+
+  public getFailures(): Set<string> {
+    return this.failures;
+  }
+
+  public setOrbitalPaths(show: boolean): void {
+    this.setShowPaths(show);
+  }
 
   private broadcastConfig(): void {
-    this.io.emit(SOCKET_EVENTS.SIMULATION_STATE, {
-      config: this.config,
-      failures: Array.from(this.failures) // Convert Set to Array for serialization
-    });
+    if (this.io) {
+      this.io.emit(SOCKET_EVENTS.SIMULATION_STATE, {
+        config: this.config,
+        failures: Array.from(this.failures) // Convert Set to Array for serialization
+      });
+    }
   }
 
   public sendInitialDataToClient(socket: any): void {
