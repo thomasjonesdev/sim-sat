@@ -130,16 +130,6 @@ export const TLEManager: React.FC<TLEManagerProps> = ({ socket }) => {
           <Button
             variant="outline"
             size="sm"
-            onClick={handleCheckAges}
-            className="flex-1 font-mono text-xs"
-            disabled={isUpdating}
-          >
-            <IconClock className="w-3 h-3 mr-1" />
-            Check Ages
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
             onClick={handleUpdateTLEs}
             className="flex-1 font-mono text-xs"
             disabled={isUpdating}
@@ -159,14 +149,6 @@ export const TLEManager: React.FC<TLEManagerProps> = ({ socket }) => {
             {lastUpdateMessage}
           </div>
         )}
-
-        {/* Info Text */}
-        <div className="text-xs text-muted-foreground font-mono pt-2 border-t border-border">
-          <div className="mb-1">Auto-updates: Every 24 hours</div>
-          <div className="mb-1">Fresh: &le;3 days</div>
-          <div className="mb-1">Warning: 4-7 days</div>
-          <div>Old: &gt;7 days</div>
-        </div>
       </CardContent>
     </Card>
   );
