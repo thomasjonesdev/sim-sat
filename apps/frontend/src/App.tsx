@@ -12,7 +12,7 @@ import { DEFAULT_CONFIG, SOCKET_EVENTS } from '@sim-sat/shared';
 import { GlobeVisualization } from './components/GlobeVisualization';
 import { TelemetryPanel } from './components/TelemetryPanel';
 import { SimulatorControls } from './components/SimulatorControls';
-import { SatelliteList } from './components/SatelliteList';
+import { SatelliteSelector } from './components/SatelliteSelector';
 import { FrequencyDisplay } from './components/FrequencyDisplay';
 import { TLEManager } from './components/TLEManager';
 
@@ -255,8 +255,14 @@ function App() {
           {isConnected ? '● CONNECTED' : '● DISCONNECTED'}
         </div>
 
-        {/* Center - Simulator Controls */}
+        {/* Center - Simulator Controls and Satellite Selector */}
         <div className="flex items-center space-x-4">
+          <SatelliteSelector 
+            satellites={satellites}
+            selectedSatellite={config.selectedSatellite}
+            onSelect={(name) => handleConfigChange({ selectedSatellite: name })}
+            onToggleVisibility={handleToggleSatelliteVisibility}
+          />
           <SimulatorControls 
             config={config}
             onConfigChange={handleConfigChange}
@@ -303,15 +309,8 @@ function App() {
         />
       </div>
 
-      {/* Right panel - Satellite List & Failures */}
+      {/* Right panel - Failures */}
       <div className="bg-card border-l border-border p-4 flex flex-col space-y-4 overflow-y-auto scrollbar-thin">
-        <SatelliteList 
-          satellites={satellites}
-          selectedSatellite={config.selectedSatellite}
-          onSelect={(name) => handleConfigChange({ selectedSatellite: name })}
-          onToggleVisibility={handleToggleSatelliteVisibility}
-        />
-        
         {/* Failures Card */}
         <div className="mt-auto">
           <div className="bg-card border border-border rounded-lg p-4">
