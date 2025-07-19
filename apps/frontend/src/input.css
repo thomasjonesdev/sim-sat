@@ -1,6 +1,8 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@source "../src/**/*.{html,js,ts,jsx,tsx}";
+
+@config "../tailwind.config.js";
 
 :root {
   /* Professional Dark Theme */

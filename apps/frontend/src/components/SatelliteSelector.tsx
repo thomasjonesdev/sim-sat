@@ -50,7 +50,7 @@ export const SatelliteSelector: React.FC<SatelliteSelectorProps> = ({
           <IconChevronDown size={14} />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-2" align="start">
+      <PopoverContent className="w-80 p-2 bg-card" align="start">
         <div className="space-y-1">
           <div className="px-2 py-1 text-xs font-mono text-muted-foreground uppercase tracking-wider border-b border-border mb-2">
             Satellite Fleet ({satelliteArray.length})

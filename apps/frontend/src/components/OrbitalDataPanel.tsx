@@ -8,11 +8,8 @@ import type { SatelliteData } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
 import { EARTH_RADIUS_KM } from '@sim-sat/shared';
 import { 
-  IconSatellite, 
   IconPlanet, 
   IconGlobe, 
-  IconClock,
-  IconRuler,
   IconRotate,
   IconTarget
 } from '@tabler/icons-react';

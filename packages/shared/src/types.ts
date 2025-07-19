@@ -56,6 +56,99 @@ export interface TLEData {
   color: string;
 }
 
+// TLE Management Types
+export interface TLEItem {
+  id: string;
+  name: string;
+  tle: string;
+  color: string;
+  noradId?: number;
+  epoch: number;
+  isActive: boolean;
+  isDefault: boolean; // Whether this is a built-in TLE vs user-added
+  lastUpdated: number;
+  source: 'celestrak' | 'manual' | 'default';
+  category?: string; // e.g., 'stations', 'weather', 'starlink', etc.
+  description?: string;
+}
+
+export interface TLEManagementState {
+  items: TLEItem[];
+  activeItems: string[]; // IDs of currently active TLE items
+  lastSync: number;
+  version: number;
+}
+
+export interface CelestrakTLE {
+  OBJECT_NAME: string;
+  OBJECT_ID: string;
+  EPOCH: string;
+  MEAN_MOTION: number;
+  ECCENTRICITY: number;
+  INCLINATION: number;
+  RA_OF_ASC_NODE: number;
+  ARG_OF_PERICENTER: number;
+  MEAN_ANOMALY: number;
+  EPHEMERIS_TYPE: number;
+  CLASSIFICATION_TYPE: string;
+  NORAD_CAT_ID: number;
+  ELEMENT_SET_NO: number;
+  REV_AT_EPOCH: number;
+  BSTAR: number;
+  MEAN_MOTION_DOT: number;
+  MEAN_MOTION_DDOT: number;
+  TLE_LINE1: string;
+  TLE_LINE2: string;
+}
+
+export interface CelestrakCategory {
+  name: string;
+  group: string;
+  description: string;
+  count: number;
+}
+
+export interface TLECreateRequest {
+  name: string;
+  tle: string;
+  color?: string;
+  noradId?: number;
+  category?: string;
+  description?: string;
+  source: 'celestrak' | 'manual';
+}
+
+export interface TLEUpdateRequest {
+  id: string;
+  name?: string;
+  tle?: string;
+  color?: string;
+  category?: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+export interface TLEImportRequest {
+  source: 'celestrak';
+  category: string;
+  noradIds?: number[];
+  replaceExisting?: boolean;
+}
+
+export interface TLEValidationResult {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
+  parsed?: {
+    satelliteName: string;
+    noradId: number;
+    epoch: number;
+    inclination: number;
+    eccentricity: number;
+    meanMotion: number;
+  };
+}
+
 export interface OrbitalParameters {
   // TLE Data
   tle: string;
@@ -147,6 +240,10 @@ export interface ServerToClientEvents {
   frequencyUpdate: (data: { actualFreq: number; dataPoints: number; simTime: string }) => void;
   tleUpdateStatus: (data: { success: boolean; message: string; updated?: string[] }) => void;
   tleAgeStatus: (data: { satellites: Array<{ name: string; age: number; status: 'fresh' | 'warning' | 'old' }> }) => void;
+  // TLE Management Events
+  tleManagementUpdate: (data: { items: TLEItem[]; activeItems: string[] }) => void;
+  tleValidationResult: (data: TLEValidationResult) => void;
+  celestrakCategoriesUpdate: (data: { categories: CelestrakCategory[] }) => void;
 }
 
 export interface ClientToServerEvents {
@@ -165,6 +262,15 @@ export interface ClientToServerEvents {
   checkTLEAges: () => void;
   injectFailure: (type: string) => void;
   removeFailure: (type: string) => void;
+  // TLE Management Events
+  createTLE: (data: TLECreateRequest) => void;
+  updateTLE: (data: TLEUpdateRequest) => void;
+  deleteTLE: (id: string) => void;
+  toggleTLEActive: (id: string, isActive: boolean) => void;
+  validateTLE: (tle: string) => void;
+  importTLEs: (data: TLEImportRequest) => void;
+  getCelestrakCategories: () => void;
+  syncActiveTLEs: (activeItems: string[]) => void;
 }
 
 export interface GlobeControls {

@@ -11,7 +11,8 @@ import {
   IconChartLine, 
   IconSatellite, 
   IconSettings,
-  IconActivity
+  IconActivity,
+  IconDatabase
 } from '@tabler/icons-react';
 
 interface SidebarItem {
@@ -39,10 +40,10 @@ const sidebarItems: SidebarItem[] = [
     description: 'Charts and graphs'
   },
   {
-    title: 'Satellites',
-    path: '/satellites',
-    icon: IconSatellite,
-    description: 'Satellite management'
+    title: 'TLE Management',
+    path: '/tle-management',
+    icon: IconDatabase,
+    description: 'Manage TLE data'
   },
   {
     title: 'Monitor',

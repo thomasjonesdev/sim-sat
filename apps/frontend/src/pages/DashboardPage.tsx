@@ -53,7 +53,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       </div>
 
       {/* Center - Globe visualization */}
-      <div className="h-full relative bg-background overflow-hidden">
+      <div className="relative bg-background overflow-hidden">
         <GlobeVisualization 
           satellites={Array.from(satellites.values())}
           orbitalPaths={orbitalPaths}
@@ -64,7 +64,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       </div>
 
       {/* Right panel - Orbital Data and System Status */}
-      <div className="h-full bg-card border-l border-border overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-border hover:scrollbar-thumb-border/80 h-[calc(100vh-50px)]">
+      <div className="bg-card border-l border-border overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-border hover:scrollbar-thumb-border/80 h-[calc(100vh-50px)]">
         <OrbitalDataPanel 
           satellite={selectedSatellite}
           socket={socket}

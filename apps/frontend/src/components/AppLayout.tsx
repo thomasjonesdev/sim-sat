@@ -12,6 +12,7 @@ import { SimulatorControls } from './SimulatorControls';
 import { SatelliteSelector } from './SatelliteSelector';
 import { DashboardPage } from '../pages/DashboardPage';
 import { TelemetryPage } from '../pages/TelemetryPage';
+import { TLEManagementPage } from '../pages/TLEManagementPage';
 
 interface AppLayoutProps {
   socket: Socket | null;
@@ -123,6 +124,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               element={
                 <TelemetryPage
                   satellite={selectedSatellite}
+                />
+              } 
+            />
+            <Route 
+              path="/tle-management" 
+              element={
+                <TLEManagementPage
+                  socket={socket}
+                  isConnected={isConnected}
                 />
               } 
             />

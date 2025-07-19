@@ -129,6 +129,121 @@ io.on('connection', (socket) => {
     socket.emit('tleAgeStatus', { satellites });
   });
 
+  // TLE Management Events
+  socket.on('createTLE', (data) => {
+    console.log('📡 TLE creation requested:', data.name);
+    try {
+      const result = simulator.createTLE(data);
+      if (result.success) {
+        io.emit('tleManagementUpdate', { 
+          items: simulator.getTLEItems(), 
+          activeItems: simulator.getActiveTLEItems() 
+        });
+      }
+      socket.emit('tleValidationResult', { isValid: result.success, errors: result.errors || [], warnings: [] });
+    } catch (error) {
+      console.error('❌ TLE creation error:', error);
+      socket.emit('tleValidationResult', { 
+        isValid: false, 
+        errors: [error instanceof Error ? error.message : 'Unknown error'], 
+        warnings: [] 
+      });
+    }
+  });
+
+  socket.on('updateTLE', (data) => {
+    console.log('🔧 TLE update requested:', data.id);
+    try {
+      const result = simulator.updateTLE(data);
+      if (result.success) {
+        io.emit('tleManagementUpdate', { 
+          items: simulator.getTLEItems(), 
+          activeItems: simulator.getActiveTLEItems() 
+        });
+      }
+      socket.emit('tleValidationResult', { isValid: result.success, errors: result.errors || [], warnings: [] });
+    } catch (error) {
+      console.error('❌ TLE update error:', error);
+      socket.emit('tleValidationResult', { 
+        isValid: false, 
+        errors: [error instanceof Error ? error.message : 'Unknown error'], 
+        warnings: [] 
+      });
+    }
+  });
+
+  socket.on('deleteTLE', (id: string) => {
+    console.log('🗑️ TLE deletion requested:', id);
+    try {
+      simulator.deleteTLE(id);
+      io.emit('tleManagementUpdate', { 
+        items: simulator.getTLEItems(), 
+        activeItems: simulator.getActiveTLEItems() 
+      });
+    } catch (error) {
+      console.error('❌ TLE deletion error:', error);
+    }
+  });
+
+  socket.on('toggleTLEActive', (id: string, isActive: boolean) => {
+    console.log(`🔄 TLE active toggle requested: ${id} -> ${isActive}`);
+    try {
+      simulator.toggleTLEActive(id, isActive);
+      io.emit('tleManagementUpdate', { 
+        items: simulator.getTLEItems(), 
+        activeItems: simulator.getActiveTLEItems() 
+      });
+    } catch (error) {
+      console.error('❌ TLE toggle error:', error);
+    }
+  });
+
+  socket.on('validateTLE', (tle: string) => {
+    console.log('🔍 TLE validation requested');
+    try {
+      const result = simulator.validateTLE(tle);
+      socket.emit('tleValidationResult', result);
+    } catch (error) {
+      console.error('❌ TLE validation error:', error);
+      socket.emit('tleValidationResult', { 
+        isValid: false, 
+        errors: [error instanceof Error ? error.message : 'Unknown error'], 
+        warnings: [] 
+      });
+    }
+  });
+
+  socket.on('syncActiveTLEs', (activeItems: string[]) => {
+    console.log('🔄 TLE sync requested:', activeItems.length, 'items');
+    try {
+      simulator.syncActiveTLEs(activeItems);
+    } catch (error) {
+      console.error('❌ TLE sync error:', error);
+    }
+  });
+
+  socket.on('getCelestrakCategories', () => {
+    console.log('📋 Celestrak categories requested');
+    try {
+      const categories = simulator.getCelestrakCategories();
+      socket.emit('celestrakCategoriesUpdate', { categories });
+    } catch (error) {
+      console.error('❌ Celestrak categories error:', error);
+      socket.emit('celestrakCategoriesUpdate', { categories: [] });
+    }
+  });
+
+  socket.on('importTLEs', (data) => {
+    console.log('📥 TLE import requested:', data);
+    // This would be implemented for importing from Celestrak
+    // For now, just acknowledge the request
+    socket.emit('tleValidationResult', { 
+      isValid: false, 
+      errors: ['Import functionality not yet implemented'], 
+      warnings: [] 
+    });
+  });
+
   socket.on('injectFailure', (type: string) => {
     simulator.injectFailure(type);
   });
