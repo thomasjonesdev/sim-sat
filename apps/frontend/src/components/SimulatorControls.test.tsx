@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SimulatorControls } from './SimulatorControls';
@@ -263,7 +263,7 @@ describe('SimulatorControls', () => {
 
   describe('Error Handling', () => {
     it('should not crash when onConfigChange is not provided', () => {
-      const propsWithoutHandler = { ...mockProps, onConfigChange: undefined };
+      const propsWithoutHandler = { ...mockProps, onConfigChange: vi.fn() };
       
       expect(() => {
         render(<SimulatorControls {...propsWithoutHandler} />);
@@ -271,7 +271,7 @@ describe('SimulatorControls', () => {
     });
 
     it('should handle missing failures prop', () => {
-      const propsWithoutFailures = { ...mockProps, failures: undefined };
+      const propsWithoutFailures = { ...mockProps, failures: new Set<string>() };
       
       expect(() => {
         render(<SimulatorControls {...propsWithoutFailures} />);

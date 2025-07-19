@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { BrowserRouter } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import type { 
   SatelliteData, 
@@ -9,12 +10,7 @@ import type {
   SunPosition 
 } from '@sim-sat/shared';
 import { DEFAULT_CONFIG, SOCKET_EVENTS } from '@sim-sat/shared';
-import { GlobeVisualization } from './components/GlobeVisualization';
-import { TelemetryPanel } from './components/TelemetryPanel';
-import { SimulatorControls } from './components/SimulatorControls';
-import { SatelliteSelector } from './components/SatelliteSelector';
-import { FrequencyDisplay } from './components/FrequencyDisplay';
-import { TLEManager } from './components/TLEManager';
+import { AppLayout } from './components/AppLayout';
 
 function App() {
   const [socket, setSocket] = useState<Socket<ServerToClientEvents, ClientToServerEvents> | null>(null);
@@ -79,57 +75,42 @@ function App() {
     });
 
     newSocket.on(SOCKET_EVENTS.SIMULATION_STATE, (state) => {
+      // console.log('🔄 Received simulation state update:', state);
       if (state.config) {
-        // Only update following state from backend if it wasn't recently set by user
-        const timeSinceUserChange = Date.now() - lastFollowingChangeRef.current;
-        const shouldOverrideFollowing = !followingSetByUserRef.current || timeSinceUserChange > 5000; // 5 second grace period
-        
-        if (shouldOverrideFollowing && state.config.isFollowing !== localFollowingState) {
-          console.log('🔄 Backend override following state:', state.config.isFollowing);
-          setLocalFollowingState(state.config.isFollowing);
+        // Only update following state from backend if user hasn't changed it recently
+        const timeSinceLastChange = Date.now() - lastFollowingChangeRef.current;
+        if (!followingSetByUserRef.current || timeSinceLastChange > 5000) {
+          setConfig(prevConfig => ({
+            ...prevConfig,
+            ...state.config,
+            isFollowing: state.config.isFollowing ?? prevConfig.isFollowing
+          }));
+          setLocalFollowingState(state.config.isFollowing ?? false);
+        } else {
+          // Keep user's following state but update other config
+          setConfig(prevConfig => ({
+            ...prevConfig,
+            ...state.config,
+            isFollowing: localFollowingState
+          }));
         }
-        
-        // Update other config without overriding following state if recently changed by user
-        setConfig(prevConfig => ({
-          ...state.config,
-          isFollowing: shouldOverrideFollowing ? state.config.isFollowing : prevConfig.isFollowing
-        }));
       }
+      
       if (state.failures) {
-        // Handle failures array/set properly
-        const failuresArray = Array.isArray(state.failures) ? state.failures : Array.from(state.failures || []);
-        setFailures(new Set(failuresArray));
+        setFailures(new Set(state.failures));
       }
     });
 
     newSocket.on(SOCKET_EVENTS.FREQUENCY_UPDATE, (data) => {
+      // console.log('📊 Received frequency update:', data);
       setFrequencyData(data);
     });
 
+    // Clean up socket connection on unmount
     return () => {
       newSocket.close();
     };
-  }, [localFollowingState]);
-
-  // Sync local following state with config
-  useEffect(() => {
-    setConfig(prevConfig => ({
-      ...prevConfig,
-      isFollowing: localFollowingState
-    }));
-  }, [localFollowingState]);
-
-  // Reset user following flag after some time
-  useEffect(() => {
-    if (followingSetByUserRef.current) {
-      const timeout = setTimeout(() => {
-        followingSetByUserRef.current = false;
-        // console.log('🔄 Reset user following flag - backend can now override');
-      }, 10000); // 10 seconds
-      
-      return () => clearTimeout(timeout);
-    }
-  }, [localFollowingState]);
+  }, [initialDataLoaded, localFollowingState]); // Add dependencies for useEffect
 
   const handleConfigChange = (newConfig: Partial<SimulationConfig>) => {
     if (!socket) return;
@@ -243,99 +224,24 @@ function App() {
   }
 
   return (
-    <div className="w-full h-screen bg-background overflow-hidden grid grid-rows-[60px_1fr] grid-cols-[320px_1fr_320px]">
-      {/* Top Menu Bar */}
-      <div className="col-span-3 bg-card border-b border-border flex items-center justify-between px-6">
-        {/* Left side - Connection status */}
-        <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-xs font-medium border ${
-          isConnected 
-            ? 'bg-green-500/10 border-green-500/30 text-green-400' 
-            : 'bg-red-500/10 border-red-500/30 text-red-400'
-        }`}>
-          {isConnected ? '● CONNECTED' : '● DISCONNECTED'}
-        </div>
-
-        {/* Center - Simulator Controls and Satellite Selector */}
-        <div className="flex items-center space-x-4">
-          <SatelliteSelector 
-            satellites={satellites}
-            selectedSatellite={config.selectedSatellite}
-            onSelect={(name) => handleConfigChange({ selectedSatellite: name })}
-            onToggleVisibility={handleToggleSatelliteVisibility}
-          />
-          <SimulatorControls 
-            config={config}
-            onConfigChange={handleConfigChange}
-            onReset={handleReset}
-            onRealTime={handleRealTime}
-            compact={true}
-          />
-        </div>
-
-        {/* Right side - System info */}
-        <div className="text-xs text-muted-foreground font-mono flex items-center space-x-4">
-          <span>{satellites.size} SATELLITES • {orbitalPaths.length} PATHS</span>
-          {config.isFollowing && selectedSatellite && (
-            <div className="px-2 py-1 bg-primary/20 border border-primary/30 rounded text-primary">
-              FOLLOWING {selectedSatellite.name}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Left panel - Telemetry */}
-      <div className="bg-card border-r border-border p-4 flex flex-col space-y-4 overflow-y-auto scrollbar-thin">
-        <TelemetryPanel 
-          satellite={selectedSatellite}
-        />
-        
-        <FrequencyDisplay 
-          frequencyData={frequencyData}
-        />
-        
-        <TLEManager 
-          socket={socket}
-        />
-      </div>
-
-      {/* Center - Globe visualization */}
-      <div className="relative bg-background overflow-hidden">
-        <GlobeVisualization 
-          satellites={Array.from(satellites.values())}
-          orbitalPaths={orbitalPaths}
-          config={config}
-          selectedSatellite={selectedSatellite}
-          sunPosition={sunPosition}
-        />
-      </div>
-
-      {/* Right panel - Failures */}
-      <div className="bg-card border-l border-border p-4 flex flex-col space-y-4 overflow-y-auto scrollbar-thin">
-        {/* Failures Card */}
-        <div className="mt-auto">
-          <div className="bg-card border border-border rounded-lg p-4">
-            <h3 className="text-foreground font-mono text-xs uppercase tracking-wider mb-3">
-              System Failures
-            </h3>
-            <div className="space-y-2">
-              {['power', 'thermal', 'comm'].map((type) => (
-                <button
-                  key={type}
-                  onClick={() => handleFailureToggle(type)}
-                  className={`w-full text-left px-3 py-2 rounded font-mono text-xs uppercase tracking-wider transition-colors ${
-                    failures.has(type)
-                      ? 'bg-destructive text-destructive-foreground'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <BrowserRouter>
+      <AppLayout
+        socket={socket}
+        satellites={satellites}
+        orbitalPaths={orbitalPaths}
+        config={config}
+        selectedSatellite={selectedSatellite}
+        sunPosition={sunPosition}
+        failures={failures}
+        frequencyData={frequencyData}
+        isConnected={isConnected}
+        onConfigChange={handleConfigChange}
+        onFailureToggle={handleFailureToggle}
+        onReset={handleReset}
+        onRealTime={handleRealTime}
+        onToggleSatelliteVisibility={handleToggleSatelliteVisibility}
+      />
+    </BrowserRouter>
   );
 }
 
