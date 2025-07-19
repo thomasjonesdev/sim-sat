@@ -4,7 +4,8 @@ import type {
   SatelliteData, 
   SimulationConfig, 
   OrbitalPath, 
-  SunPosition 
+  SunPosition,
+  TLEManagementState
 } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
 import { Sidebar } from './Sidebar';
@@ -24,11 +25,13 @@ interface AppLayoutProps {
   failures: Set<string>;
   frequencyData: { actualFreq: number; dataPoints: number; simTime: string };
   isConnected: boolean;
+  tleState: TLEManagementState;
   onConfigChange: (config: Partial<SimulationConfig>) => void;
   onFailureToggle: (type: string) => void;
   onReset: () => void;
   onRealTime: () => void;
   onToggleSatelliteVisibility: (name: string, visible: boolean) => void;
+  onTleStateChange: (state: TLEManagementState) => void;
 }
 
 export const AppLayout: React.FC<AppLayoutProps> = ({
@@ -41,12 +44,16 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   failures,
   frequencyData,
   isConnected,
+  tleState,
   onConfigChange,
   onFailureToggle,
   onReset,
   onRealTime,
-  onToggleSatelliteVisibility
+  onToggleSatelliteVisibility,
+  onTleStateChange
 }) => {
+  // Get active TLE items for satellite selector
+  const activeTleItems = tleState.items.filter(item => item.isActive);
   return (
     <div className="w-full h-screen bg-background grid grid-rows-[60px_1fr]">
       {/* Top Menu Bar */}
@@ -74,6 +81,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         {/* Right side - System info */}
         <div className="text-xs text-muted-foreground font-mono flex items-center space-x-4">
           <SatelliteSelector 
+            tleItems={activeTleItems}
             satellites={satellites}
             selectedSatellite={config.selectedSatellite}
             onSelect={(name) => onConfigChange({ selectedSatellite: name })}
@@ -126,6 +134,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                 <TLEManagementPage
                   socket={socket}
                   isConnected={isConnected}
+                  tleState={tleState}
+                  onTleStateChange={onTleStateChange}
                 />
               } 
             />

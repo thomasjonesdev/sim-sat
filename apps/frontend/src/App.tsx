@@ -1,16 +1,92 @@
 import { useState, useEffect, useRef } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
+import { useLocalStorage } from 'usehooks-ts';
 import type { 
   SatelliteData, 
   SimulationConfig, 
   ServerToClientEvents, 
   ClientToServerEvents,
   OrbitalPath,
-  SunPosition 
+  SunPosition,
+  TLEManagementState,
+  TLEItem
 } from '@sim-sat/shared';
 import { DEFAULT_CONFIG, SOCKET_EVENTS } from '@sim-sat/shared';
 import { AppLayout } from './components/AppLayout';
+
+// Default TLE state (moved from TLEManagementPage)
+const DEFAULT_TLE_STATE: TLEManagementState = {
+  items: [
+    {
+      id: 'iss-zarya',
+      name: 'ISS (ZARYA)',
+      tle: `ISS (ZARYA)
+1 25544U 98067A   25178.70653524  .00007302  00000-0  13451-3 0  9994
+2 25544  51.6350 254.9416 0002220 300.1430  59.9339 15.50274787516792`,
+      color: '#ff4757',
+      noradId: 25544,
+      epoch: new Date('2025-06-27').getTime(),
+      isActive: true,
+      isDefault: true,
+      lastUpdated: Date.now(),
+      source: 'default',
+      category: 'stations',
+      description: 'International Space Station'
+    },
+    {
+      id: 'noaa-18',
+      name: 'NOAA-18',
+      tle: `NOAA 18
+1 28654U 05018A   24180.83416667  .00000456  00000-0  26969-4 0  9992
+2 28654  99.0983  71.0515 0013718 149.8084 210.4300 14.12345678900001`,
+      color: '#0097e6',
+      noradId: 28654,
+      epoch: new Date('2024-06-28').getTime(),
+      isActive: true,
+      isDefault: true,
+      lastUpdated: Date.now(),
+      source: 'default',
+      category: 'weather',
+      description: 'Weather satellite'
+    },
+    {
+      id: 'starlink-1007',
+      name: 'STARLINK-1007',
+      tle: `STARLINK-1007
+1 44713U 19074A   24180.25000000  .00002182  00000-0  15234-3 0  9997
+2 44713  53.0534 245.7568 0001234  94.8340 265.1124 15.08764321000000`,
+      color: '#2ed573',
+      noradId: 44713,
+      epoch: new Date('2024-06-28').getTime(),
+      isActive: false,
+      isDefault: true,
+      lastUpdated: Date.now(),
+      source: 'default',
+      category: 'starlink',
+      description: 'Starlink constellation satellite'
+    },
+    {
+      id: 'cosmos-2543',
+      name: 'COSMOS-2543',
+      tle: `COSMOS 2543
+1 44299U 19038A   24180.12345678  .00000009  00000-0  10000-3 0  9996
+2 44299  64.8200 123.4567 0123456  78.9012 281.2345 14.19697694123456`,
+      color: '#ffa502',
+      noradId: 44299,
+      epoch: new Date('2024-06-28').getTime(),
+      isActive: true,
+      isDefault: true,
+      lastUpdated: Date.now(),
+      source: 'default',
+      category: 'navigation',
+      description: 'GLONASS navigation satellite'
+    }
+  ],
+  activeItems: ['iss-zarya', 'noaa-18', 'cosmos-2543'],
+  lastSync: Date.now(),
+  version: 1
+};
 
 function App() {
   const [socket, setSocket] = useState<Socket<ServerToClientEvents, ClientToServerEvents> | null>(null);
@@ -24,6 +100,12 @@ function App() {
   const [isConnected, setIsConnected] = useState(false);
   const [initialDataLoaded, setInitialDataLoaded] = useState(false);
   const [sunPosition, setSunPosition] = useState<SunPosition | null>(null);
+  
+  // TLE Management state (moved from TLEManagementPage)
+  const [tleState, setTleState] = useLocalStorage<TLEManagementState>(
+    'sim-sat-tle-management',
+    DEFAULT_TLE_STATE
+  );
   
   // Track when we manually set following mode to avoid backend overrides
   const followingSetByUserRef = useRef<boolean>(false);
@@ -110,7 +192,14 @@ function App() {
     return () => {
       newSocket.close();
     };
-  }, [initialDataLoaded, localFollowingState]); // Add dependencies for useEffect
+  }, [initialDataLoaded, localFollowingState]);
+
+  // Sync active TLEs with backend when state changes
+  useEffect(() => {
+    if (socket && isConnected) {
+      socket.emit('syncActiveTLEs', tleState.activeItems);
+    }
+  }, [socket, isConnected, tleState.activeItems]); // Add dependencies for useEffect
 
   const handleConfigChange = (newConfig: Partial<SimulationConfig>) => {
     if (!socket) return;
@@ -235,11 +324,13 @@ function App() {
         failures={failures}
         frequencyData={frequencyData}
         isConnected={isConnected}
+        tleState={tleState}
         onConfigChange={handleConfigChange}
         onFailureToggle={handleFailureToggle}
         onReset={handleReset}
         onRealTime={handleRealTime}
         onToggleSatelliteVisibility={handleToggleSatelliteVisibility}
+        onTleStateChange={setTleState}
       />
     </BrowserRouter>
   );

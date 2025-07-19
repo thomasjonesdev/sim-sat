@@ -41,6 +41,8 @@ export class SatelliteSimulator {
   constructor(private io: Server<ClientToServerEvents, ServerToClientEvents>) {
     this.initializeTLEManagement();
     this.initializeFleet();
+    // Sync satellites with TLE items after initialization
+    this.syncSatellitesWithTLEItems();
   }
 
   private initializeFleet(): void {
@@ -241,8 +243,9 @@ export class SatelliteSimulator {
 
   private updateSatellitePosition(name: string, sat: SatelliteData, time: Date): void {
     try {
-      const tleData = TLE_DATA[name as keyof typeof TLE_DATA];
-      if (!tleData) {
+      // Find TLE data from TLE items instead of hardcoded TLE_DATA
+      const tleItem = Array.from(this.tleItems.values()).find(item => item.name === name);
+      if (!tleItem) {
         console.error(`No TLE data found for satellite: ${name}`);
         return;
       }
@@ -250,12 +253,12 @@ export class SatelliteSimulator {
       const timestampMs = time.getTime();
       
       // Get position using tle.js
-      const position = getLatLngObj(tleData.tle, timestampMs);
+      const position = getLatLngObj(tleItem.tle, timestampMs);
       
       if (position && typeof position.lat === 'number' && typeof position.lng === 'number') {
         // Get additional satellite info for altitude and velocity
         const satInfo = getSatelliteInfo(
-          tleData.tle,
+          tleItem.tle,
           timestampMs,
           0, // observer lat (not relevant for this calculation)
           0, // observer lng
@@ -353,10 +356,11 @@ export class SatelliteSimulator {
     console.log('🔄 Updating dynamic orbital paths...');
     
     for (const [name, satellite] of this.satellites) {
-      const tleData = TLE_DATA[name as keyof typeof TLE_DATA];
-      if (tleData) {
+      // Find TLE data from TLE items instead of hardcoded TLE_DATA
+      const tleItem = Array.from(this.tleItems.values()).find(item => item.name === name);
+      if (tleItem) {
         // Calculate dynamic path centered on current simulation time
-        const dynamicPath = this.calculateDynamicOrbitalPath(name, tleData.tle, this.simulationTime);
+        const dynamicPath = this.calculateDynamicOrbitalPath(name, tleItem.tle, this.simulationTime);
         this.orbitalPaths.set(name, dynamicPath);
       }
     }
@@ -798,6 +802,10 @@ export class SatelliteSimulator {
     }
 
     this.tleItems.set(id, item);
+    
+    // Synchronize the main satellites Map with updated TLE items
+    this.syncSatellitesWithTLEItems();
+    
     console.log(`✅ TLE ${isActive ? 'activated' : 'deactivated'}: ${item.name}`);
   }
 
@@ -904,7 +912,41 @@ export class SatelliteSimulator {
       }
     }
 
+    // Synchronize the main satellites Map with active TLE items
+    this.syncSatellitesWithTLEItems();
+
     console.log(`✅ TLE sync completed: ${activeItems.length} active items`);
+  }
+
+  /**
+   * Synchronize the main satellites Map with active TLE items
+   */
+  private syncSatellitesWithTLEItems(): void {
+    // Clear current satellites
+    this.satellites.clear();
+    this.orbitalPaths.clear();
+    
+    // Add all active TLE items as satellites
+    for (const [id, tleItem] of this.tleItems.entries()) {
+      if (tleItem.isActive) {
+        const satellite: SatelliteData = {
+          name: tleItem.name,
+          satrec: null, // Not needed with tle.js
+          color: tleItem.color,
+          position: { lat: 0, lng: 0, alt: 0 },
+          velocity: { x: 0, y: 0, z: 0, magnitude: 0 },
+          telemetry: this.generateInitialTelemetry(),
+          orbitalParameters: this.getOrbitalParameters(tleItem.name),
+          active: true,
+          visible: true
+        };
+        
+        this.satellites.set(tleItem.name, satellite);
+        this.orbitalPaths.set(tleItem.name, []);
+      }
+    }
+    
+    console.log(`🔄 Satellites synchronized: ${this.satellites.size} active satellites`);
   }
 
   public getCelestrakCategories(): any[] {
@@ -972,11 +1014,20 @@ export class SatelliteSimulator {
 
   // Comprehensive orbital parameters calculation using tle.js
   public getOrbitalParameters(satelliteName: string, currentTime?: Date): any {
-    const tleData = TLE_DATA[satelliteName as keyof typeof TLE_DATA];
-    if (!tleData) return null;
+    // Find TLE data from TLE items instead of hardcoded TLE_DATA
+    const tleItem = Array.from(this.tleItems.values()).find(item => item.name === satelliteName);
+    let tle: string;
+    
+    if (!tleItem) {
+      // Fallback to hardcoded TLE_DATA for backward compatibility
+      const tleData = TLE_DATA[satelliteName as keyof typeof TLE_DATA];
+      if (!tleData) return null;
+      tle = tleData.tle;
+    } else {
+      tle = tleItem.tle;
+    }
 
     try {
-      const tle = tleData.tle;
       
       // Basic Keplerian Elements from TLE
       const inclination = getInclination(tle);
