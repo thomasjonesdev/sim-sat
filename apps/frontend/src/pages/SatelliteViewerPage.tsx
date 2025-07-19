@@ -104,96 +104,38 @@ function NightSkyBackground() {
   );
 }
 
-// Earth component with realistic day/night textures
-function Earth() {
-  const earthRef = useRef<THREE.Group>(null!);
-  
-  // Load Earth textures - same as globe visualization
-  const dayTexture = useLoader(THREE.TextureLoader, '/earth-day.jpg');
-  const nightTexture = useLoader(THREE.TextureLoader, '/earth-night.jpg');
-  
-//   useFrame((state, delta) => {
-//     if (earthRef.current) {
-//       earthRef.current.rotation.y += delta * 0.02; // Slow realistic rotation
-//     }
-//   });
-  
-  // For now, just use the day texture (could implement day/night shader later)
-  useEffect(() => {
-    if (dayTexture) {
-      dayTexture.wrapS = THREE.RepeatWrapping;
-      dayTexture.wrapT = THREE.RepeatWrapping;
-    }
-    if (nightTexture) {
-      nightTexture.wrapS = THREE.RepeatWrapping;
-      nightTexture.wrapT = THREE.RepeatWrapping;
-    }
-  }, [dayTexture, nightTexture]);
-  
-  return (
-    <group ref={earthRef} position={[0, -60, 0]}>
-      {/* Earth with realistic texture - much larger scale */}
-      <mesh>
-        <sphereGeometry args={[50, 64, 64]} />
-        <meshStandardMaterial 
-          map={dayTexture}
-          roughness={0.8}
-          metalness={0.1}
-        />
-      </mesh>
-      
-      {/* Earth atmosphere glow */}
-      <mesh>
-        <sphereGeometry args={[52, 32, 32]} />
-        <meshStandardMaterial 
-          color="#4a9eff"
-          transparent
-          opacity={0.1}
-          side={THREE.BackSide}
-        />
-      </mesh>
-    </group>
-  );
-}
-
 // Preload the model
 useGLTF.preload('/sat.glb');
 
 export const SatelliteViewerPage: React.FC<SatelliteViewerPageProps> = ({ satellite }) => {
   return (
-    <div className="h-full w-full relative bg-black">
+    <div className="h-full w-full relative bg-main">
       {/* 3D Canvas */}
       <Canvas 
         shadows 
-        camera={{ position: [15, 5, 25], fov: 45 }}
+        camera={{ position: [0, 5, 20], fov: 45 }}
         className="w-full h-full three-canvas"
       >
         {/* Night sky background matching globe visualization */}
-        <NightSkyBackground />
-        <fog attach="fog" args={['#000510', 100, 300]} />
+        {/* <NightSkyBackground /> */}
+        <fog attach="fog" args={['#000510', 70, 100]} />
         
         {/* Subtle ambient lighting for space */}
-        <ambientLight intensity={0.7} />
+        <ambientLight intensity={0.1} />
         <directionalLight position={[10, 10, 5]} intensity={5} castShadow />
         
-        {/* Satellite tilted to fly forward at realistic LEO altitude */}
-        <SatelliteModel 
-          rotation={[Math.PI * 0.1, 0, Math.PI * 0.15]} 
-          position={[0, -5, 0]} 
-        />
-        
-        {/* Earth representation */}
-        <Earth />
+        {/* Satellite tilted to fly forward */}
+        <SatelliteModel rotation={[Math.PI * 0.1, 0, Math.PI * 0.15]} />
         
                 <OrbitControls 
-          enableZoom={false}
+          enableZoom={true}
           enablePan={false}
           enableRotate={true}
           makeDefault 
           minPolarAngle={0}
           maxPolarAngle={Math.PI}
-          minDistance={20}
-          maxDistance={200}
+          minDistance={8}
+          maxDistance={100}
         />
         
 
@@ -210,19 +152,11 @@ export const SatelliteViewerPage: React.FC<SatelliteViewerPageProps> = ({ satell
               <div>Altitude: {((satellite.position?.alt ?? 0) * 6371).toFixed(0)} km</div>
               <div>Velocity: {(satellite.velocity?.magnitude ?? 0).toFixed(2)} km/s</div>
               <div className="mt-2 text-xs text-muted-foreground">
-                Low Earth Orbit (LEO) • Use mouse to orbit • Scroll to zoom
+                Use mouse to orbit • Scroll to zoom
               </div>
             </>
           ) : (
-            <>
-              <div className="text-muted-foreground">3D Satellite Model</div>
-              <div className="text-xs text-muted-foreground mt-1">
-                Altitude: ~400 km (LEO)
-              </div>
-              <div className="text-xs text-muted-foreground">
-                Scale: Earth radius = 50 units
-              </div>
-            </>
+            <div className="text-muted-foreground">No satellite selected</div>
           )}
         </div>
 
