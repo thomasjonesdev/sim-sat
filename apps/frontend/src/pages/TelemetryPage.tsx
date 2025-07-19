@@ -44,7 +44,7 @@ interface TelemetryHistory {
 export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
   const [history, setHistory] = useState<TelemetryHistory[]>([]);
   const [isRecording, setIsRecording] = useState(true);
-  const [maxDataPoints] = useState(100);
+  const [maxDataPoints] = useState(1000);
   const historyRef = useRef<TelemetryHistory[]>([]);
 
   // Update history when satellite data changes

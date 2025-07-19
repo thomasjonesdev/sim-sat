@@ -50,7 +50,7 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
       {satellite?.orbitalParameters && (
         <Card className="bg-card border-border">
           <CardHeader className="pb-3">
-            <CardTitle className="text-primary font-mono text-sm uppercase tracking-wider flex items-center">
+            <CardTitle className="font-mono text-sm font-normal uppercase tracking-wider flex items-center">
               <span className="w-2 h-2 bg-primary rounded-full mr-2 animate-pulse"></span>
               <IconPlanet size={16} className="mr-2" />
               ORBITAL PARAMETERS
@@ -120,7 +120,7 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
       {satellite?.orbitalParameters && (
         <Card className="bg-card border-border">
           <CardHeader className="pb-3">
-            <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider flex items-center">
+            <CardTitle className="text-foreground font-mono font-normal text-xs uppercase tracking-wider flex items-center">
               <IconRotate size={14} className="mr-2" />
               ANOMALY ANGLES
             </CardTitle>
@@ -152,7 +152,7 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
       {satellite && (
         <Card className="bg-card border-border">
           <CardHeader className="pb-3">
-            <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider flex items-center">
+            <CardTitle className="text-foreground font-mono font-normal text-xs uppercase tracking-wider flex items-center">
               <IconGlobe size={14} className="mr-2" />
               CURRENT POSITION
             </CardTitle>
@@ -196,7 +196,7 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
       <div className="mt-auto">
         <Card className="bg-card border-border">
           <CardHeader className="pb-3">
-            <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider flex items-center">
+            <CardTitle className="text-foreground font-mono font-normal text-xs uppercase tracking-wider flex items-center">
               <IconTarget size={14} className="mr-2" />
               SYSTEM FAILURES
             </CardTitle>

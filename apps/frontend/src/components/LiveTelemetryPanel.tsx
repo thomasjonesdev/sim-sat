@@ -35,9 +35,10 @@ interface TelemetryHistory {
 
 interface LiveTelemetryPanelProps {
   satellite: SatelliteData | null;
+  failures: Set<string>;
 }
 
-export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellite }) => {
+export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellite, failures }) => {
   const [history, setHistory] = useState<TelemetryHistory[]>([]);
   const [isRecording, setIsRecording] = useState(true);
   const [maxPoints] = useState(100);
@@ -92,10 +93,63 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
     return data[data.length - 1] ?? 0;
   };
 
-  const getStatusColor = (value: number, thresholds: { good: number; warning: number }) => {
-    if (value >= thresholds.good) return 'hsl(var(--primary))';
-    if (value >= thresholds.warning) return '#f59e0b';
-    return '#ef4444';
+  const getSparklineColor = (systemType: 'power' | 'thermal' | 'comm' | 'attitude' | 'orbital', telemetryKey?: keyof TelemetryHistory): string => {
+    const nominalColor = '#a4d4a2';
+    const errorColor = '#683536';
+    
+    // Check if the corresponding system has a failure
+    const hasSystemFailure = failures.has(systemType);
+    
+    // For power system, also check if values are degrading
+    if (systemType === 'power' && telemetryKey) {
+      const currentValue = getCurrentValue(telemetryKey);
+      
+      if (telemetryKey === 'battery' && currentValue < 50) {
+        return errorColor;
+      }
+      if (telemetryKey === 'solar' && currentValue < 100) {
+        return errorColor;
+      }
+      if (telemetryKey === 'voltage' && currentValue < 26) {
+        return errorColor;
+      }
+    }
+    
+    // For thermal system, check for overheating
+    if (systemType === 'thermal' && telemetryKey) {
+      const currentValue = getCurrentValue(telemetryKey);
+      
+      if (telemetryKey === 'coreTemp' && currentValue > 45) {
+        return errorColor;
+      }
+      if (telemetryKey === 'solarTemp' && currentValue > 60) {
+        return errorColor;
+      }
+      if (telemetryKey === 'batteryTemp' && currentValue > 40) {
+        return errorColor;
+      }
+    }
+    
+    // For comm system, check for poor signal
+    if (systemType === 'comm' && telemetryKey) {
+      const currentValue = getCurrentValue(telemetryKey);
+      
+      if (telemetryKey === 'signal' && currentValue < 70) {
+        return errorColor;
+      }
+      if (telemetryKey === 'dataRate' && currentValue < 1000) {
+        return errorColor;
+      }
+    }
+    
+    // For attitude and orbital systems, check if any critical system has failed
+    if (systemType === 'attitude' || systemType === 'orbital') {
+      // Show error color if any critical system (power/comm) has failed, as they affect attitude/orbital
+      const hasCriticalFailure = failures.has('power') || failures.has('comm');
+      return hasCriticalFailure ? errorColor : nominalColor;
+    }
+    
+    return hasSystemFailure ? errorColor : nominalColor;
   };
 
   if (!satellite) {
@@ -104,7 +158,7 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              🛰️ LIVE TELEMETRY
+             TELEMETRY
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -118,14 +172,14 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
   }
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="p-4 space-y-2">
       {/* Header */}
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader className="p-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm font-medium text-foreground flex items-center">
               <span className="w-2 h-2 bg-primary rounded-full mr-2 animate-pulse"></span>
-              🛰️ LIVE TELEMETRY
+              TELEMETRY CONTROLS
             </CardTitle>
             <div className="flex items-center space-x-1">
               <Button
@@ -176,8 +230,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('battery')}
               width={120}
               height={30}
-              color={getStatusColor(getCurrentValue('battery'), { good: 50, warning: 20 })}
-              lineWidth={2}
+              color={getSparklineColor('power', 'battery')}
+              lineWidth={1}
             />
           </div>
           
@@ -192,8 +246,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('solar')}
               width={120}
               height={30}
-              color="#f59e0b"
-              lineWidth={2}
+              color={getSparklineColor('power', 'solar')}
+              lineWidth={1}
             />
           </div>
 
@@ -208,8 +262,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('voltage')}
               width={120}
               height={30}
-              color="#10b981"
-              lineWidth={2}
+              color={getSparklineColor('power', 'voltage')}
+              lineWidth={1}
             />
           </div>
         </CardContent>
@@ -235,8 +289,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('coreTemp')}
               width={120}
               height={30}
-              color="#ef4444"
-              lineWidth={2}
+              color={getSparklineColor('thermal', 'coreTemp')}
+              lineWidth={1}
             />
           </div>
           
@@ -251,8 +305,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('solarTemp')}
               width={120}
               height={30}
-              color="#f59e0b"
-              lineWidth={2}
+              color={getSparklineColor('thermal', 'solarTemp')}
+              lineWidth={1}
             />
           </div>
 
@@ -267,8 +321,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('batteryTemp')}
               width={120}
               height={30}
-              color="#3b82f6"
-              lineWidth={2}
+              color={getSparklineColor('thermal', 'batteryTemp')}
+              lineWidth={1}
             />
           </div>
         </CardContent>
@@ -294,8 +348,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
                 data={getDataArray('signal')}
                 width={120}
                 height={30}
-                color={getStatusColor(getCurrentValue('signal'), { good: 70, warning: 30 })}
-                lineWidth={2}
+                color={getSparklineColor('comm', 'signal')}
+                lineWidth={1}
               />
           </div>
 
@@ -310,8 +364,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('dataRate')}
               width={120}
               height={30}
-              color="#8b5cf6"
-              lineWidth={2}
+              color={getSparklineColor('comm', 'dataRate')}
+              lineWidth={1}
             />
           </div>
         </CardContent>
@@ -337,8 +391,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('roll')}
               width={120}
               height={30}
-              color="#f97316"
-              lineWidth={2}
+              color={getSparklineColor('attitude', 'roll')}
+              lineWidth={1}
             />
           </div>
 
@@ -353,8 +407,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('pitch')}
               width={120}
               height={30}
-              color="#06b6d4"
-              lineWidth={2}
+              color={getSparklineColor('attitude', 'pitch')}
+              lineWidth={1}
             />
           </div>
 
@@ -369,8 +423,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('yaw')}
               width={120}
               height={30}
-              color="#84cc16"
-              lineWidth={2}
+              color={getSparklineColor('attitude', 'yaw')}
+              lineWidth={1}
             />
           </div>
         </CardContent>
@@ -396,8 +450,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('altitude')}
               width={120}
               height={30}
-              color="#ec4899"
-              lineWidth={2}
+              color={getSparklineColor('orbital', 'altitude')}
+              lineWidth={1}
             />
           </div>
 
@@ -412,8 +466,8 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
               data={getDataArray('velocity')}
               width={120}
               height={30}
-              color="#f59e0b"
-              lineWidth={2}
+              color={getSparklineColor('orbital', 'velocity')}
+              lineWidth={1}
             />
           </div>
         </CardContent>

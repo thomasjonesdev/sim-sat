@@ -139,7 +139,7 @@ export const VisxMultiLineChart: React.FC<VisxMultiLineChartProps> = ({
               x={d => d.x}
               y={d => d.y}
               stroke={line.color}
-              strokeWidth={2}
+              strokeWidth={1}
               fill="none"
               curve={curveMonotoneX}
               style={{

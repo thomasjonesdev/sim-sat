@@ -49,6 +49,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       <div className="bg-main border-r border-border overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-border hover:scrollbar-thumb-border/80 h-[calc(100vh-50px)]">
         <LiveTelemetryPanel 
           satellite={selectedSatellite}
+          failures={failures}
         />
       </div>
 

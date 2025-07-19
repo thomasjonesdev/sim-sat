@@ -15,7 +15,7 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({ satellite }) => 
         <CardHeader>
           <CardTitle className="text-primary font-mono text-sm uppercase tracking-wider flex items-center">
             <span className="w-2 h-2 bg-primary mr-2 animate-pulse"></span>
-            🛰️ LIVE TELEMETRY
+            TELEMETRY
           </CardTitle>
         </CardHeader>
         <CardContent>

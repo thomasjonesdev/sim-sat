@@ -156,7 +156,7 @@ export const VisxDualAxisChart: React.FC<VisxDualAxisChartProps> = ({
             x={d => d.x}
             y={d => d.y}
             stroke={leftAxis.color}
-            strokeWidth={2}
+            strokeWidth={1}
             fill="none"
             curve={curveMonotoneX}
             style={{
@@ -170,7 +170,7 @@ export const VisxDualAxisChart: React.FC<VisxDualAxisChartProps> = ({
             x={d => d.x}
             y={d => d.y}
             stroke={rightAxis.color}
-            strokeWidth={2}
+            strokeWidth={1}
             fill="none"
             curve={curveMonotoneX}
             style={{
