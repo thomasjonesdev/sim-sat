@@ -95,13 +95,13 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
   const chartData = history.map(h => ({
     timestamp: h.timestamp,
     battery: h.battery,
-    solar: h.solar / 10, // Scale solar for dual-axis visibility
+    solar: h.solar / 10,
     solarRaw: h.solar,
     coreTemp: h.coreTemp,
     solarTemp: h.solarTemp,
     batteryTemp: h.batteryTemp,
     signal: h.signal,
-    packetLoss: h.packetLoss * 10, // Scale packet loss for dual-axis visibility
+    packetLoss: h.packetLoss * 10,
     packetLossRaw: h.packetLoss,
     roll: h.roll,
     pitch: h.pitch,

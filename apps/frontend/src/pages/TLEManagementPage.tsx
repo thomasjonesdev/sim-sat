@@ -374,9 +374,9 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
           <Badge variant="outline" className="font-mono">
             {activeCount}/{totalCount} Active
           </Badge>
-          <Badge variant={isConnected ? "default" : "destructive"} className="font-mono">
+          {/* <Badge variant={isConnected ? "default" : "destructive"} className="font-mono">
             {isConnected ? 'Connected' : 'Disconnected'}
-          </Badge>
+          </Badge> */}
         </div>
       </div>
 
@@ -437,7 +437,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
           <div className="flex gap-2">
             <Button 
               onClick={() => setIsEditing(true)}
-              className="flex items-center gap-2 bg-main-accent hover:bg-main-accent/90 text-black"
+              className="flex items-center gap-2 bg-sparkline hover:bg-sparkline/90 text-black"
             >
               <IconPlus className="w-4 h-4" />
               Add TLE
@@ -454,7 +454,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
               variant="outline"
               disabled={!socket || !isConnected || isUpdatingTLEs}
               onClick={handleUpdateTLEs}
-              className="flex items-center gap-2 border-main-accent text-main-accent hover:bg-main-accent hover:text-black"
+              className="flex items-center gap-2 border-sparkline text-sparkline hover:bg-sparkline hover:text-black"
             >
               <IconRefresh className={`w-4 h-4 ${isUpdatingTLEs ? 'animate-spin' : ''}`} />
               {isUpdatingTLEs ? 'Updating...' : 'Update All'}
@@ -741,7 +741,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
                 <Button 
                   onClick={editingItem ? handleUpdate : handleCreate}
                   disabled={!formData.name || !formData.tle || (validationResult ? !validationResult.isValid : false)}
-                  className="bg-main-accent hover:bg-main-accent/90 text-black disabled:bg-muted disabled:text-muted-foreground"
+                  className="bg-sparkline hover:bg-sparkline/90 text-black disabled:bg-muted disabled:text-muted-foreground hover:cursor-pointer"
                 >
                   {editingItem ? 'Update' : 'Create'}
                 </Button>

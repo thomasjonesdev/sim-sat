@@ -14,6 +14,7 @@ import { SatelliteSelector } from './SatelliteSelector';
 import { DashboardPage } from '../pages/DashboardPage';
 import { TelemetryPage } from '../pages/TelemetryPage';
 import { TLEManagementPage } from '../pages/TLEManagementPage';
+import { SatelliteViewerPage } from '../pages/SatelliteViewerPage';
 
 interface AppLayoutProps {
   socket: Socket | null;
@@ -142,12 +143,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             <Route 
               path="/satellites" 
               element={
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-center">
-                    <h2 className="text-2xl font-bold text-foreground mb-4">Satellites</h2>
-                    <p className="text-muted-foreground">Satellite management coming soon...</p>
-                  </div>
-                </div>
+                <SatelliteViewerPage
+                  satellite={selectedSatellite}
+                />
               } 
             />
             <Route 

@@ -46,16 +46,10 @@ const sidebarItems: SidebarItem[] = [
     description: 'Manage TLE data'
   },
   {
-    title: 'Monitor',
-    path: '/monitor',
-    icon: IconActivity,
-    description: 'System monitoring'
-  },
-  {
-    title: 'Settings',
-    path: '/settings',
-    icon: IconSettings,
-    description: 'Configuration'
+    title: '3D Viewer',
+    path: '/satellites',
+    icon: IconSatellite,
+    description: '3D satellite model'
   }
 ];
 
