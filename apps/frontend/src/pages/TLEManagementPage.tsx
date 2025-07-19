@@ -129,8 +129,8 @@ const DEFAULT_FORM_DATA: TLEFormData = {
 };
 
 const PREDEFINED_COLORS = [
-  '#ff4757', '#0097e6', '#2ed573', '#ffa502', '#ff6348', 
-  '#1dd1a1', '#3742fa', '#f368e0', '#ff9ff3', '#54a0ff'
+  '#abfd10', '#a4d4a2', '#b4dde7', '#51393e', '#c5c3c4', 
+  '#8fbc8f', '#87ceeb', '#dda0dd', '#f0e68c', '#cd853f'
 ];
 
 export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({ 
@@ -512,7 +512,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
           <div className="flex gap-2">
             <Button 
               onClick={() => setIsEditing(true)}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 bg-main-accent hover:bg-main-accent/90 text-black"
             >
               <IconPlus className="w-4 h-4" />
               Add TLE
@@ -529,7 +529,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
               variant="outline"
               disabled={!socket || !isConnected || isUpdatingTLEs}
               onClick={handleUpdateTLEs}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 border-main-accent text-main-accent hover:bg-main-accent hover:text-black"
             >
               <IconRefresh className={`w-4 h-4 ${isUpdatingTLEs ? 'animate-spin' : ''}`} />
               {isUpdatingTLEs ? 'Updating...' : 'Update All'}
@@ -543,9 +543,9 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
         <Card>
           <CardContent className="p-4">
             <div className={`text-sm font-mono p-3 rounded border ${
-              lastUpdateSuccess === true ? 'bg-green-500/10 text-green-400 border-green-500/30' :
-              lastUpdateSuccess === false ? 'bg-red-500/10 text-red-400 border-red-500/30' :
-              'bg-blue-500/10 text-blue-400 border-blue-500/30'
+              lastUpdateSuccess === true ? 'bg-sparkline/10 text-sparkline border-sparkline/30' :
+              lastUpdateSuccess === false ? 'bg-alternate/10 text-alternate border-alternate/30' :
+              'bg-text-active/10 text-text-active border-text-active/30'
             }`}>
               {lastUpdateMessage}
             </div>
@@ -592,9 +592,9 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
                             variant="outline" 
                             className={`
                               text-xs font-mono flex items-center gap-1
-                              ${status === 'fresh' ? 'border-green-500 text-green-400' : ''}
-                              ${status === 'warning' ? 'border-yellow-500 text-yellow-400' : ''}
-                              ${status === 'old' ? 'border-red-500 text-red-400' : ''}
+                              ${status === 'fresh' ? 'border-sparkline text-sparkline' : ''}
+                              ${status === 'warning' ? 'border-text-active text-text-active' : ''}
+                              ${status === 'old' ? 'border-alternate text-alternate' : ''}
                             `}
                           >
                             {status === 'fresh' && <IconCheck className="w-3 h-3" />}
@@ -816,6 +816,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
                 <Button 
                   onClick={editingItem ? handleUpdate : handleCreate}
                   disabled={!formData.name || !formData.tle || (validationResult ? !validationResult.isValid : false)}
+                  className="bg-main-accent hover:bg-main-accent/90 text-black disabled:bg-muted disabled:text-muted-foreground"
                 >
                   {editingItem ? 'Update' : 'Create'}
                 </Button>

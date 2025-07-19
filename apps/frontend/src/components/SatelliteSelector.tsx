@@ -11,13 +11,15 @@ interface SatelliteSelectorProps {
   selectedSatellite: string | null;
   onSelect: (name: string) => void;
   onToggleVisibility: (name: string, visible: boolean) => void;
+  following: boolean;
 }
 
 export const SatelliteSelector: React.FC<SatelliteSelectorProps> = ({
   satellites,
   selectedSatellite,
   onSelect,
-  onToggleVisibility
+  onToggleVisibility,
+  following
 }) => {
   const satelliteArray = Array.from(satellites.values()).filter(sat => sat && sat.name);
   
@@ -39,11 +41,12 @@ export const SatelliteSelector: React.FC<SatelliteSelectorProps> = ({
       <PopoverTrigger asChild>
         <Button 
           variant="outline" 
-          className="font-mono text-xs h-8 px-3 min-w-[160px] justify-between"
+          className="font-mono text-xs h-8 px-3 min-w-[160px] justify-between border-text-active text-text-active hover:bg-text-active hover:text-black"
         >
           <div className="flex items-center space-x-2">
             <IconSatellite size={14} />
             <span>
+              {following ? 'Following ' : ''}
               {selectedSatelliteData ? selectedSatelliteData.name : 'Select Satellite'}
             </span>
           </div>

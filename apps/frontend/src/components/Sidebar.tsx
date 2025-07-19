@@ -65,7 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
 
   return (
     <Card className={cn(
-      "h-full transition-all duration-300 ease-in-out border-r border-l-0 border-t-0 border-b-0 rounded-none",
+      "h-full transition-all duration-300 ease-in-out border-r border-l-0 border-t-0 border-b-0 rounded-none bg-main",
       isCollapsed ? "w-16" : "w-64",
       className
     )}>
@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-2 space-y-1">
+        <nav className="flex-1">
           {sidebarItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
@@ -110,10 +110,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                  "flex items-center px-6 py-3 text-sm font-medium transition-colors justify-center",
                   isActive 
-                    ? "bg-primary text-primary-foreground shadow-sm" 
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                    ? "bg-accent/20 shadow-sm" 
+                    : " hover:bg-text-active/10 hover:text-text-active"
                 )}
               >
                 <Icon size={20} className="shrink-0" />

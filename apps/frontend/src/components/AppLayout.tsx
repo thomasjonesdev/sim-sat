@@ -50,25 +50,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   return (
     <div className="w-full h-screen bg-background grid grid-rows-[60px_1fr]">
       {/* Top Menu Bar */}
-      <div className="bg-card border-b border-border flex items-center justify-between px-6">
+      <div className="bg-main border-b border-border flex items-center justify-between px-2">
         {/* Left side - Connection status */}
-        <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-xs font-medium border ${
+        <div className="flex items-center space-x-4">
+          <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-xs font-medium border ${
           isConnected 
-            ? 'bg-green-500/10 border-green-500/30 text-green-400' 
-            : 'bg-red-500/10 border-red-500/30 text-red-400'
+            ? 'bg-sparkline/10 border-sparkline/30 text-sparkline' 
+            : 'bg-alternate/10 border-alternate/30 text-alternate'
         }`}>
           {isConnected ? '● CONNECTED' : '● DISCONNECTED'}
         </div>
-
-        {/* Center - Simulator Controls and Satellite Selector */}
-        <div className="flex items-center space-x-4">
-          <SatelliteSelector 
-            satellites={satellites}
-            selectedSatellite={config.selectedSatellite}
-            onSelect={(name) => onConfigChange({ selectedSatellite: name })}
-            onToggleVisibility={onToggleSatelliteVisibility}
-          />
-          <SimulatorControls 
+        <SimulatorControls 
             config={config}
             onConfigChange={onConfigChange}
             onFailureToggle={onFailureToggle}
@@ -78,15 +70,16 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             compact={true}
           />
         </div>
-
+          
         {/* Right side - System info */}
         <div className="text-xs text-muted-foreground font-mono flex items-center space-x-4">
-          <span>{satellites.size} SATELLITES • {orbitalPaths.length} PATHS</span>
-          {config.isFollowing && selectedSatellite && (
-            <div className="px-2 py-1 bg-primary/20 border border-primary/30 rounded text-primary">
-              FOLLOWING {selectedSatellite.name}
-            </div>
-          )}
+          <SatelliteSelector 
+            satellites={satellites}
+            selectedSatellite={config.selectedSatellite}
+            onSelect={(name) => onConfigChange({ selectedSatellite: name })}
+            onToggleVisibility={onToggleSatelliteVisibility}
+            following={config.isFollowing}
+          />
         </div>
       </div>
 

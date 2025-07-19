@@ -17,7 +17,7 @@ export const VisxSparkline: React.FC<SparklineProps> = ({
   data,
   width = 120,
   height = 30,
-  color = '#3b82f6',
+  color = '#a4d4a2',
   lineWidth = 2,
   maxPoints = 500,
   className = ''

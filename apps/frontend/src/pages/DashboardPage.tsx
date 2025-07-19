@@ -46,14 +46,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   return (
     <div className="h-full grid grid-cols-[320px_1fr_320px] gap-0">
       {/* Left panel - Live Telemetry with Sparklines */}
-      <div className="bg-card border-r border-border overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-border hover:scrollbar-thumb-border/80 h-[calc(100vh-50px)]">
+      <div className="bg-main border-r border-border overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-border hover:scrollbar-thumb-border/80 h-[calc(100vh-50px)]">
         <LiveTelemetryPanel 
           satellite={selectedSatellite}
         />
       </div>
 
       {/* Center - Globe visualization */}
-      <div className="relative bg-background overflow-hidden">
+      <div className="relative bg-background overflow-hidden h-[calc(100vh-50px)]">
         <GlobeVisualization 
           satellites={Array.from(satellites.values())}
           orbitalPaths={orbitalPaths}
@@ -64,7 +64,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       </div>
 
       {/* Right panel - Orbital Data and System Status */}
-      <div className="bg-card border-l border-border overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-border hover:scrollbar-thumb-border/80 h-[calc(100vh-50px)]">
+      <div className="bg-main border-l border-border overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-border hover:scrollbar-thumb-border/80 h-[calc(100vh-50px)]">
         <OrbitalDataPanel 
           satellite={selectedSatellite}
           socket={socket}

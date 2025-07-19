@@ -25,23 +25,23 @@ module.exports = {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         primary: {
-          DEFAULT: "hsl(var(--primary))",
+          DEFAULT: "hsl(var(--primary))", // #abfd10 - special action buttons
           foreground: "hsl(var(--primary-foreground))",
         },
         secondary: {
-          DEFAULT: "hsl(var(--secondary))",
+          DEFAULT: "hsl(var(--secondary))", // #a4d4a2 - sparklines
           foreground: "hsl(var(--secondary-foreground))",
         },
         destructive: {
-          DEFAULT: "hsl(var(--destructive))",
+          DEFAULT: "hsl(var(--destructive))", // #51393e - alternate color
           foreground: "hsl(var(--destructive-foreground))",
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
+          DEFAULT: "hsl(var(--muted))", // #2c2c2c - two steps lighter
           foreground: "hsl(var(--muted-foreground))",
         },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
+          DEFAULT: "hsl(var(--accent))", // #b4dde7 - text active color
           foreground: "hsl(var(--accent-foreground))",
         },
         popover: {
@@ -49,9 +49,18 @@ module.exports = {
           foreground: "hsl(var(--popover-foreground))",
         },
         card: {
-          DEFAULT: "hsl(var(--card))",
+          DEFAULT: "hsl(var(--card))", // #1f1f1f - one step brighter
           foreground: "hsl(var(--card-foreground))",
         },
+        // Custom aesthetic colors with direct hex values
+        'main-accent': '#abfd10',     // Special action buttons
+        'sparkline': '#a4d4a2',      // Sparklines and data viz
+        'text-active': '#b4dde7',    // Active text states
+        'bg-main': '#0c0c0c',        // Main background
+        'bg-step1': '#1f1f1f',       // One step brighter
+        'bg-step2': '#2c2c2c',       // Two steps brighter  
+        'alternate': '#51393e',      // Alternate accent
+        'text-main': '#c5c3c4',     // Main text color
         // Custom futuristic theme
         matrix: {
           50: '#f0fff4',

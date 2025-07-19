@@ -66,7 +66,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           variant={config.isRunning ? "default" : "secondary"}
           size="sm"
           onClick={toggleSimulation}
-          className="font-mono"
+          className="font-mono bg-main-accent hover:bg-main-accent/90 text-black border-main-accent"
         >
           {config.isRunning ? <IconPlayerPause size={14} /> : <IconPlayerPlay size={14} />}
         </Button>
@@ -77,7 +77,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
             <Button 
               variant="outline" 
               size="sm"
-              className="font-mono text-xs"
+              className="font-mono text-xs border-text-active text-text-active hover:bg-text-active hover:text-black"
             >
               {config.timeScale}x <IconChevronDown size={12} className="ml-1" />
             </Button>
@@ -105,7 +105,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
             <Button 
               variant="outline" 
               size="sm"
-              className="font-mono text-xs"
+              className="font-mono text-xs border-text-active text-text-active hover:bg-text-active hover:text-black"
             >
               {config.updateRate}Hz <IconChevronDown size={12} className="ml-1" />
             </Button>
@@ -133,7 +133,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
             <Button 
               variant="outline" 
               size="sm"
-              className="font-mono text-xs"
+              className="font-mono text-xs border-text-active text-text-active hover:bg-text-active hover:text-black"
             >
               <IconEyeCheck size={14} className="mr-1" /> VIEW <IconChevronDown size={12} className="ml-1" />
             </Button>
@@ -193,7 +193,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           variant="outline" 
           size="sm"
           onClick={onReset}
-          className="font-mono text-xs"
+          className="font-mono text-xs border-text-active text-text-active hover:bg-text-active hover:text-black"
         >
           <IconReload size={14} />
         </Button>
@@ -202,7 +202,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           variant="outline" 
           size="sm"
           onClick={onRealTime}
-          className="font-mono text-xs"
+          className="font-mono text-xs border-text-active text-text-active hover:bg-text-active hover:text-black"
         >
           <IconClock size={14} />
         </Button>
@@ -231,7 +231,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           <Button 
             variant={config.isRunning ? "default" : "secondary"}
             onClick={toggleSimulation}
-            className="w-full justify-start font-mono"
+            className="w-full justify-start font-mono bg-main-accent hover:bg-main-accent/90 text-black border-main-accent"
           >
             {config.isRunning ? <IconPlayerPause size={16} className="mr-2" /> : <IconPlayerPlay size={16} className="mr-2" />}
             {config.isRunning ? 'PAUSE' : 'PLAY'}
@@ -239,7 +239,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           <Button 
             variant="outline" 
             onClick={onReset}
-            className="w-full justify-start font-mono"
+            className="w-full justify-start font-mono border-text-active text-text-active hover:bg-text-active hover:text-black"
           >
             <IconReload size={16} className="mr-2" />
             RESET
@@ -247,7 +247,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           <Button 
             variant="outline" 
             onClick={onRealTime}
-            className="w-full justify-start font-mono"
+            className="w-full justify-start font-mono border-text-active text-text-active hover:bg-text-active hover:text-black"
           >
             <IconClock size={16} className="mr-2" />
             REAL TIME
@@ -327,7 +327,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           <Button 
             variant="outline" 
             onClick={resetView}
-            className="w-full justify-start font-mono"
+            className="w-full justify-start font-mono border-text-active text-text-active hover:bg-text-active hover:text-black"
           >
             <IconEye size={16} className="mr-2" />
             RESET VIEW

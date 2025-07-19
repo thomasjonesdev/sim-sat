@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import Plot from 'react-plotly.js';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+
+import { VisxMultiLineChart } from '../components/VisxMultiLineChart';
+import { VisxDualAxisChart } from '../components/VisxDualAxisChart';
 import type { SatelliteData } from '@sim-sat/shared';
 import { 
   IconActivity, 
@@ -43,7 +44,7 @@ interface TelemetryHistory {
 export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
   const [history, setHistory] = useState<TelemetryHistory[]>([]);
   const [isRecording, setIsRecording] = useState(true);
-  const [maxDataPoints, setMaxDataPoints] = useState(100);
+  const [maxDataPoints] = useState(100);
   const historyRef = useRef<TelemetryHistory[]>([]);
 
   // Update history when satellite data changes
@@ -90,36 +91,22 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
     setIsRecording(!isRecording);
   };
 
-  const getTimeLabels = () => {
-    return history.map(h => new Date(h.timestamp).toLocaleTimeString());
-  };
-
-  const commonLayout = {
-    paper_bgcolor: 'rgba(0,0,0,0)',
-    plot_bgcolor: 'rgba(0,0,0,0)',
-    font: { color: 'hsl(var(--foreground))' },
-    xaxis: {
-      gridcolor: 'hsl(var(--border))',
-      linecolor: 'hsl(var(--border))',
-      tickcolor: 'hsl(var(--border))',
-      title: { font: { color: 'hsl(var(--muted-foreground))' } }
-    },
-    yaxis: {
-      gridcolor: 'hsl(var(--border))',
-      linecolor: 'hsl(var(--border))',
-      tickcolor: 'hsl(var(--border))',
-      title: { font: { color: 'hsl(var(--muted-foreground))' } }
-    },
-    margin: { l: 50, r: 20, t: 30, b: 40 },
-    height: 250,
-    showlegend: false
-  };
-
-  const config = {
-    displayModeBar: false,
-    responsive: true,
-    webgl: true // Enable WebGL for better performance
-  };
+  // Chart data processing
+  const chartData = history.map(h => ({
+    timestamp: h.timestamp,
+    battery: h.battery,
+    solar: h.solar / 10, // Scale solar for dual-axis visibility
+    solarRaw: h.solar,
+    coreTemp: h.coreTemp,
+    solarTemp: h.solarTemp,
+    batteryTemp: h.batteryTemp,
+    signal: h.signal,
+    packetLoss: h.packetLoss * 10, // Scale packet loss for dual-axis visibility
+    packetLossRaw: h.packetLoss,
+    roll: h.roll,
+    pitch: h.pitch,
+    yaw: h.yaw
+  }));
 
   if (!satellite) {
     return (
@@ -254,42 +241,21 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <CardTitle className="text-sm font-medium">Power System</CardTitle>
           </CardHeader>
           <CardContent>
-            <Plot
-              data={[
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.battery),
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#22c55e', width: 2 },
-                  name: 'Battery %'
-                },
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.solar / 10), // Scale for visibility
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#f59e0b', width: 2 },
-                  name: 'Solar (×10W)',
-                  yaxis: 'y2'
-                }
-              ]}
-              layout={{
-                ...commonLayout,
-                title: { text: 'Battery & Solar Power', font: { size: 14 } },
-                yaxis: { 
-                  ...commonLayout.yaxis,
-                  title: { text: 'Battery %' }
-                },
-                yaxis2: {
-                  ...commonLayout.yaxis,
-                  title: { text: 'Solar Power (×10W)' },
-                  overlaying: 'y',
-                  side: 'right'
-                }
+            <VisxDualAxisChart
+              data={chartData}
+              leftAxis={{
+                key: 'battery',
+                name: 'Battery %',
+                color: '#22c55e',
+                label: 'Battery %'
               }}
-              config={config}
-              style={{ width: '100%' }}
+              rightAxis={{
+                key: 'solar',
+                name: 'Solar (×10W)',
+                color: '#f59e0b',
+                label: 'Solar Power (×10W)'
+              }}
+              title="Battery & Solar Power"
             />
           </CardContent>
         </Card>
@@ -300,45 +266,15 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <CardTitle className="text-sm font-medium">Thermal System</CardTitle>
           </CardHeader>
           <CardContent>
-            <Plot
-              data={[
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.coreTemp),
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#ef4444', width: 2 },
-                  name: 'Core'
-                },
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.solarTemp),
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#f59e0b', width: 2 },
-                  name: 'Solar'
-                },
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.batteryTemp),
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#3b82f6', width: 2 },
-                  name: 'Battery'
-                }
+            <VisxMultiLineChart
+              data={chartData}
+              lines={[
+                { key: 'coreTemp', name: 'Core', color: '#ef4444' },
+                { key: 'solarTemp', name: 'Solar', color: '#f59e0b' },
+                { key: 'batteryTemp', name: 'Battery', color: '#3b82f6' }
               ]}
-              layout={{
-                ...commonLayout,
-                title: { text: 'Temperature Monitoring', font: { size: 14 } },
-                yaxis: { 
-                  ...commonLayout.yaxis,
-                  title: { text: 'Temperature (°C)' }
-                },
-                showlegend: true,
-                legend: { x: 0, y: 1, bgcolor: 'rgba(0,0,0,0.1)' }
-              }}
-              config={config}
-              style={{ width: '100%' }}
+              title="Temperature Monitoring"
+              yAxisLabel="Temperature (°C)"
             />
           </CardContent>
         </Card>
@@ -349,42 +285,21 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <CardTitle className="text-sm font-medium">Communications</CardTitle>
           </CardHeader>
           <CardContent>
-            <Plot
-              data={[
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.signal),
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#06b6d4', width: 2 },
-                  name: 'Signal %'
-                },
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.packetLoss * 10), // Scale for visibility
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#ef4444', width: 2 },
-                  name: 'Packet Loss (×10%)',
-                  yaxis: 'y2'
-                }
-              ]}
-              layout={{
-                ...commonLayout,
-                title: { text: 'Signal & Packet Loss', font: { size: 14 } },
-                yaxis: { 
-                  ...commonLayout.yaxis,
-                  title: { text: 'Signal Strength %' }
-                },
-                yaxis2: {
-                  ...commonLayout.yaxis,
-                  title: { text: 'Packet Loss (×10%)' },
-                  overlaying: 'y',
-                  side: 'right'
-                }
+            <VisxDualAxisChart
+              data={chartData}
+              leftAxis={{
+                key: 'signal',
+                name: 'Signal %',
+                color: '#06b6d4',
+                label: 'Signal Strength %'
               }}
-              config={config}
-              style={{ width: '100%' }}
+              rightAxis={{
+                key: 'packetLoss',
+                name: 'Packet Loss (×10%)',
+                color: '#ef4444',
+                label: 'Packet Loss (×10%)'
+              }}
+              title="Signal & Packet Loss"
             />
           </CardContent>
         </Card>
@@ -395,45 +310,15 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <CardTitle className="text-sm font-medium">Attitude Control</CardTitle>
           </CardHeader>
           <CardContent>
-            <Plot
-              data={[
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.roll),
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#ef4444', width: 2 },
-                  name: 'Roll'
-                },
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.pitch),
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#22c55e', width: 2 },
-                  name: 'Pitch'
-                },
-                {
-                  x: getTimeLabels(),
-                  y: history.map(h => h.yaw),
-                  type: 'scattergl',
-                  mode: 'lines',
-                  line: { color: '#3b82f6', width: 2 },
-                  name: 'Yaw'
-                }
+            <VisxMultiLineChart
+              data={chartData}
+              lines={[
+                { key: 'roll', name: 'Roll', color: '#ef4444' },
+                { key: 'pitch', name: 'Pitch', color: '#22c55e' },
+                { key: 'yaw', name: 'Yaw', color: '#3b82f6' }
               ]}
-              layout={{
-                ...commonLayout,
-                title: { text: 'Attitude Angles', font: { size: 14 } },
-                yaxis: { 
-                  ...commonLayout.yaxis,
-                  title: { text: 'Angle (degrees)' }
-                },
-                showlegend: true,
-                legend: { x: 0, y: 1, bgcolor: 'rgba(0,0,0,0.1)' }
-              }}
-              config={config}
-              style={{ width: '100%' }}
+              title="Attitude Angles"
+              yAxisLabel="Angle (degrees)"
             />
           </CardContent>
         </Card>

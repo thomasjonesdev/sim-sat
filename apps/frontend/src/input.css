@@ -5,34 +5,34 @@
 @config "../tailwind.config.js";
 
 :root {
-  /* Professional Dark Theme */
-  --background: 0 0% 5%; /* Very dark gray #0d0d0d */
-  --foreground: 0 0% 85%; /* Light gray text */
+  /* Custom Aesthetic Color Scheme */
+  --background: 0 0% 4.7%; /* Main background #0c0c0c */
+  --foreground: 0 0% 77.3%; /* Light text #c5c3c4 */
   
-  --card: 0 0% 10%; /* Dark card background #1a1a1a */
-  --card-foreground: 0 0% 85%;
+  --card: 0 0% 12.2%; /* One step brighter #1f1f1f */
+  --card-foreground: 0 0% 77.3%; /* #c5c3c4 */
   
-  --popover: 0 0% 10%;
-  --popover-foreground: 0 0% 85%;
+  --popover: 0 0% 12.2%; /* Same as card #1f1f1f */
+  --popover-foreground: 0 0% 77.3%; /* #c5c3c4 */
   
-  --primary: 120 100% 35%; /* Professional green #00b300 */
-  --primary-foreground: 0 0% 5%;
+  --primary: 79 87% 52.4%; /* Main accent #abfd10 */
+  --primary-foreground: 0 0% 4.7%; /* Dark text on accent */
   
-  --secondary: 0 0% 15%; /* Slightly lighter than card */
-  --secondary-foreground: 0 0% 70%;
+  --secondary: 106 26% 73.1%; /* Sparkline color #a4d4a2 */
+  --secondary-foreground: 0 0% 4.7%; /* Dark text */
   
-  --muted: 0 0% 15%;
-  --muted-foreground: 0 0% 60%;
+  --muted: 0 0% 17.3%; /* Two steps lighter #2c2c2c */
+  --muted-foreground: 0 0% 65%; /* Slightly dimmed text */
   
-  --accent: 120 100% 40%; /* Bright green accent */
-  --accent-foreground: 0 0% 5%;
+  --accent: 194 59% 81.8%; /* Text active color #b4dde7 */
+  --accent-foreground: 0 0% 4.7%; /* Dark text */
   
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 98%;
+  --destructive: 348 16% 28.6%; /* Alternate color #51393e */
+  --destructive-foreground: 0 0% 77.3%; /* Light text */
   
-  --border: 0 0% 17%; /* #2a2a2a */
-  --input: 0 0% 12%;
-  --ring: 120 100% 35%;
+  --border: 0 0% 17.3%; /* Same as muted #2c2c2c */
+  --input: 0 0% 12.2%; /* Same as card #1f1f1f */
+  --ring: 79 87% 52.4%; /* Same as primary #abfd10 */
   
   --radius: 0.375rem;
 }
