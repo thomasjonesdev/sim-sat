@@ -282,7 +282,7 @@ describe('Constants Integration', () => {
   });
 
   it('should have valid default satellite in TLE_DATA', () => {
-    expect(TLE_DATA[DEFAULT_CONFIG.selectedSatellite]).toBeDefined();
+    expect(TLE_DATA[DEFAULT_CONFIG.selectedSatellite as keyof typeof TLE_DATA]).toBeDefined();
   });
 
   it('should export all constants as readonly objects', () => {

@@ -72,8 +72,10 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   const [filterSource, setFilterSource] = useState<string>('all');
   const [showInactiveOnly, setShowInactiveOnly] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // @ts-ignore
   const [celestrakCategories, setCelestrakCategories] = useState<CelestrakCategory[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars  
+  // @ts-ignore
   const [isImporting, setIsImporting] = useState(false);
   const [validationResult, setValidationResult] = useState<TLEValidationResult | null>(null);
   

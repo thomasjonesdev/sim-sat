@@ -62,7 +62,7 @@ Object.defineProperty(global, 'fetch', {
 });
 
 // Setup global test utilities
-global.mockSocketIO = () => ({
+(global as any).mockSocketIO = () => ({
   on: vi.fn(),
   emit: vi.fn(),
   close: vi.fn(),

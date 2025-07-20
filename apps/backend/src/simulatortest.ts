@@ -57,7 +57,7 @@ vi.mock('./tleUpdater', () => ({
 
 describe('SatelliteSimulator', () => {
   let simulator: SatelliteSimulator;
-  let mockPerformanceNow: ReturnType<typeof vi.fn>;
+  let mockPerformanceNow: ReturnType<typeof vi.fn<[], number>>;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -292,17 +292,17 @@ describe('SatelliteSimulator', () => {
       const state = simulator.getState();
       const satellite = state.satellites.values().next().value;
       
-      expect(satellite.telemetry.attitude.roll).toBeGreaterThanOrEqual(-180);
-      expect(satellite.telemetry.attitude.roll).toBeLessThanOrEqual(180);
+      expect(satellite?.telemetry.attitude.roll).toBeGreaterThanOrEqual(-180);
+      expect(satellite?.telemetry.attitude.roll).toBeLessThanOrEqual(180);
       
-      expect(satellite.telemetry.power.battery).toBeGreaterThanOrEqual(0);
-      expect(satellite.telemetry.power.battery).toBeLessThanOrEqual(100);
+      expect(satellite?.telemetry.power.battery).toBeGreaterThanOrEqual(0);
+      expect(satellite?.telemetry.power.battery).toBeLessThanOrEqual(100);
       
-      expect(satellite.telemetry.thermal.core).toBeGreaterThanOrEqual(-50);
-      expect(satellite.telemetry.thermal.core).toBeLessThanOrEqual(100);
+      expect(satellite?.telemetry.thermal.core).toBeGreaterThanOrEqual(-50);
+      expect(satellite?.telemetry.thermal.core).toBeLessThanOrEqual(100);
       
-      expect(satellite.telemetry.communications.signal).toBeGreaterThanOrEqual(0);
-      expect(satellite.telemetry.communications.signal).toBeLessThanOrEqual(100);
+      expect(satellite?.telemetry.communications.signal).toBeGreaterThanOrEqual(0);
+      expect(satellite?.telemetry.communications.signal).toBeLessThanOrEqual(100);
     });
 
     it('should apply failures to telemetry', () => {
@@ -310,11 +310,11 @@ describe('SatelliteSimulator', () => {
       
       // Manually trigger telemetry update
       const state = simulator.getState();
-      const satellite = state.satellites.values().next().value;
+      const satellite = state.satellites.values().next().value!;
       
       // Power failure should affect power telemetry
-      expect(satellite.telemetry.power.battery).toBeDefined();
-      expect(satellite.telemetry.power.solar).toBeDefined();
+      expect(satellite?.telemetry.power.battery).toBeDefined();
+      expect(satellite?.telemetry.power.solar).toBeDefined();
     });
   });
 
