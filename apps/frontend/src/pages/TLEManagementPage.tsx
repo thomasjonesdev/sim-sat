@@ -71,9 +71,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterSource, setFilterSource] = useState<string>('all');
   const [showInactiveOnly, setShowInactiveOnly] = useState(false);
-  // @ts-expect-error - CelestrakCategory is not defined in the shared package
-  const [celestrakCategories, setCelestrakCategories] = useState<CelestrakCategory[]>([]); 
-  // @ts-expect-error - isImporting is not defined in the shared package
+  const [celestrakCategories, setCelestrakCategories] = useState<any[]>([]);
   const [isImporting, setIsImporting] = useState(false);
   const [validationResult, setValidationResult] = useState<TLEValidationResult | null>(null);
   
@@ -348,7 +346,9 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   };
 
   // Get unique categories and sources for filters
-  const uniqueCategories = [...new Set(tleState.items.map(item => item.category).filter(Boolean))];
+  const existingCategories = [...new Set(tleState.items.map(item => item.category).filter(Boolean))];
+  const celestrakCategoryNames = celestrakCategories.map(cat => cat.name || cat);
+  const uniqueCategories = [...new Set([...existingCategories, ...celestrakCategoryNames])];
   const uniqueSources = [...new Set(tleState.items.map(item => item.source))];
 
   const activeCount = tleState.items.filter(item => item.isActive).length;
@@ -442,10 +442,11 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
             <Button 
               variant="outline"
               onClick={() => setIsImporting(true)}
+              disabled={isImporting}
               className="flex items-center gap-2"
             >
-              <IconDownload className="w-4 h-4" />
-              Import from Celestrak
+              <IconDownload className={`w-4 h-4 ${isImporting ? 'animate-spin' : ''}`} />
+              {isImporting ? 'Loading...' : 'Import from Celestrak'}
             </Button>
             <Button 
               variant="outline"
@@ -741,6 +742,56 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
                   className="bg-sparkline hover:bg-sparkline/90 text-black disabled:bg-muted disabled:text-muted-foreground hover:cursor-pointer"
                 >
                   {editingItem ? 'Update' : 'Create'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Import from Celestrak Modal */}
+      {isImporting && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-card border-border">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <IconDownload className="w-4 h-4" />
+                Import from Celestrak
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {celestrakCategories.length > 0 ? (
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-2">
+                    Select Category
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto">
+                    {celestrakCategories.map((category, index) => (
+                      <Button
+                        key={index}
+                        variant="outline"
+                        className="justify-start text-sm h-auto py-2 px-3"
+                        onClick={() => {
+                          // TODO: Implement category import
+                          console.log('Import category:', category);
+                          setIsImporting(false);
+                        }}
+                      >
+                        {category.name || category}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <IconDownload className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p>Loading available categories...</p>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-border">
+                <Button variant="outline" onClick={() => setIsImporting(false)}>
+                  Cancel
                 </Button>
               </div>
             </CardContent>
