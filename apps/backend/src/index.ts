@@ -8,16 +8,26 @@ import { TLE_DATA } from '@sim-sat/shared';
 
 const app = express();
 const server = createServer(app);
+// Configure CORS origins
+const getAllowedOrigins = () => {
+  if (process.env.NODE_ENV === 'production') {
+    // In production, allow your Vercel frontend URL
+    return process.env.FRONTEND_URL || 'https://your-vercel-app.vercel.app';
+  }
+  // In development, allow localhost
+  return 'http://localhost:3000';
+};
+
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(server, {
   cors: {
-    origin: process.env.NODE_ENV === 'production' ? false : 'http://localhost:3000',
+    origin: getAllowedOrigins(),
     methods: ['GET', 'POST']
   }
 });
 
 // Middleware
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' ? false : 'http://localhost:3000'
+  origin: getAllowedOrigins()
 }));
 app.use(express.json());
 
