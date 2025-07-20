@@ -63,10 +63,10 @@ export const TLEManager: React.FC<TLEManagerProps> = ({ socket }) => {
     socket.emit('updateTLEs');
   };
 
-  const handleCheckAges = () => {
-    if (!socket) return;
-    socket.emit('checkTLEAges');
-  };
+  // const handleCheckAges = () => {
+  //   if (!socket) return;
+  //   socket.emit('checkTLEAges');
+  // };
 
   const getStatusColor = (status: string) => {
     switch (status) {

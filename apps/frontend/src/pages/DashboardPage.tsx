@@ -36,12 +36,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   sunPosition,
   failures,
   frequencyData,
-  isConnected,
-  onConfigChange,
   onFailureToggle,
-  onReset,
-  onRealTime,
-  onToggleSatelliteVisibility
 }) => {
   return (
     <div className="h-full grid grid-cols-[320px_1fr_320px] gap-0">

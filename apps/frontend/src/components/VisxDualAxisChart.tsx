@@ -39,7 +39,6 @@ export const VisxDualAxisChart: React.FC<VisxDualAxisChartProps> = ({
   width = "100%",
   height = 200,
   margin = { top: 20, right: 60, bottom: 40, left: 60 },
-  title,
   showLegend = true,
   className = ''
 }) => {

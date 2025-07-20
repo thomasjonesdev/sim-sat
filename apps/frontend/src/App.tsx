@@ -10,7 +10,6 @@ import type {
   OrbitalPath,
   SunPosition,
   TLEManagementState,
-  TLEItem
 } from '@sim-sat/shared';
 import { DEFAULT_CONFIG, SOCKET_EVENTS } from '@sim-sat/shared';
 import { AppLayout } from './components/AppLayout';
@@ -131,7 +130,7 @@ function App() {
     newSocket.on(SOCKET_EVENTS.TELEMETRY_UPDATE, (data) => {
       // console.log('📡 Received telemetry update:', data.satellites.length, 'satellites');
       const satelliteMap = new Map<string, SatelliteData>();
-      data.satellites.forEach((sat: any) => {
+      data.satellites.forEach((sat: SatelliteData) => {
         satelliteMap.set(sat.name, sat);
       });
       setSatellites(satelliteMap);

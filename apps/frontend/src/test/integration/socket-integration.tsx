@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { io } from 'socket.io-client';
 import App from '../../App';
-import { SatelliteData, SimulationConfig, BroadcastState } from '@sim-sat/shared';
+import { BroadcastState } from '@sim-sat/shared';
 
 // Mock Socket.IO client
 const mockSocket = {

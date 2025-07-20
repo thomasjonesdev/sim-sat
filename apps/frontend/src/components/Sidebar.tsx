@@ -10,8 +10,6 @@ import {
   IconHome, 
   IconChartLine, 
   IconSatellite, 
-  IconSettings,
-  IconActivity,
   IconDatabase
 } from '@tabler/icons-react';
 

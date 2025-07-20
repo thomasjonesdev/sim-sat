@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react';
-import Globe from 'react-globe.gl';
+import Globe, { GlobeMethods } from 'react-globe.gl';
 import * as THREE from 'three';
 import type { SatelliteData, SimulationConfig, OrbitalPath, SunPosition } from '@sim-sat/shared';
 import { ShaderMaterial, Vector2, TextureLoader } from 'three';
@@ -19,12 +19,12 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
   selectedSatellite,
   sunPosition
 }) => {
-  const globeRef = useRef<any>(null);
+  const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const userInteractingRef = useRef<boolean>(false);
   const lastUserInteractionRef = useRef<number>(0);
   const followingRef = useRef<boolean>(false);
   const selectedSatelliteRef = useRef<SatelliteData | null>(null);
-  const orbitControlsRef = useRef<any>(null);
+  const orbitControlsRef = useRef<THREE.EventDispatcher | null>(null);
   // const enhancementAttemptedRef = useRef<boolean>(false);
   const [isGlobeReady, setIsGlobeReady] = useState(false);
   const [globeMaterial, setGlobeMaterial] = useState<THREE.ShaderMaterial | null>(null);
@@ -232,7 +232,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
               renderer.render(scene, camera);
               // console.log('✅ Test render successful - no shader errors');
             } catch (error) {
-              // console.error('🚨 Shader render error:', error);
+              console.error('Shader render error:', error);
             }
           }
         }
@@ -454,7 +454,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
             // console.log(`🎯 Following ${currentSatellite.name}: lat=${newLat.toFixed(2)}, lng=${newLng.toFixed(2)}, alt=${newAlt.toFixed(2)}`);
             
           } catch (error) {
-            // console.warn('Follow mode update failed:', error);
+            console.warn('Follow mode update failed:', error);
           }
         }
       }
@@ -630,16 +630,16 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
             });
             
             // Check for WebGL errors
-            const renderer = globeRef.current.renderer();
-            if (renderer && renderer.getContext) {
-              // const gl = renderer.getContext();
-              // const glError = gl.getError();
-              // if (glError !== gl.NO_ERROR) {
-              //   console.error('🚨 WebGL Error:', glError);
-              // } else {
-              //   console.log('✅ No WebGL errors detected');
-              // }
-            }
+            // const renderer = globeRef.current.renderer();
+            // if (renderer && renderer.getContext) {
+            //   // const gl = renderer.getContext();
+            //   // const glError = gl.getError();
+            //   // if (glError !== gl.NO_ERROR) {
+            //   //   console.error('🚨 WebGL Error:', glError);
+            //   // } else {
+            //   //   console.log('✅ No WebGL errors detected');
+            //   // }
+            // }
           }
         }, 1000); // Wait a second for material to be applied
         

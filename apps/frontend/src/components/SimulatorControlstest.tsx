@@ -59,7 +59,6 @@ describe('SimulatorControls', () => {
     });
 
     it('should handle time scale changes', async () => {
-      const user = userEvent.setup();
       render(<SimulatorControls {...mockProps} />);
       
       const timeScaleSlider = screen.getByRole('slider', { name: /time scale/i });
@@ -69,7 +68,6 @@ describe('SimulatorControls', () => {
     });
 
     it('should handle update rate changes', async () => {
-      const user = userEvent.setup();
       render(<SimulatorControls {...mockProps} />);
       
       const updateRateSlider = screen.getByRole('slider', { name: /update rate/i });
@@ -99,7 +97,6 @@ describe('SimulatorControls', () => {
     });
 
     it('should handle orbital path orbits change', async () => {
-      const user = userEvent.setup();
       render(<SimulatorControls {...mockProps} />);
       
       const orbitsSlider = screen.getByRole('slider', { name: /path orbits/i });
@@ -109,7 +106,6 @@ describe('SimulatorControls', () => {
     });
 
     it('should handle orbital path resolution change', async () => {
-      const user = userEvent.setup();
       render(<SimulatorControls {...mockProps} />);
       
       const resolutionSlider = screen.getByRole('slider', { name: /path resolution/i });

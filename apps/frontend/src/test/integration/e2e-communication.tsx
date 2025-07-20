@@ -1,12 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from '../../App';
-import { 
-  SatelliteData, 
-  SimulationConfig, 
+import {
   BroadcastState, 
-  ServerToClientEvents, 
-  ClientToServerEvents 
 } from '@sim-sat/shared';
 
 /**
@@ -15,11 +11,11 @@ import {
  */
 
 // Mock Socket.IO with more realistic event handling
-const mockSocketEvents: Record<string, Function> = {};
+const mockSocketEvents: Record<string, (...args: unknown[]) => void> = {};
 const mockEmittedEvents: Array<{ event: string; data: any }> = [];
 
 const mockSocket = {
-  on: vi.fn((event: string, callback: Function) => {
+  on: vi.fn((event: string, callback: (...args: unknown[]) => void) => {
     mockSocketEvents[event] = callback;
   }),
   emit: vi.fn((event: string, ...args: any[]) => {

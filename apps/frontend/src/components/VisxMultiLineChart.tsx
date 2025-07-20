@@ -37,7 +37,6 @@ export const VisxMultiLineChart: React.FC<VisxMultiLineChartProps> = ({
   width = "100%",
   height = 200,
   margin = { top: 20, right: 20, bottom: 40, left: 60 },
-  title,
   yAxisLabel,
   showLegend = true,
   className = ''

@@ -9,18 +9,13 @@ import {
   IconEdit, 
   IconTrash, 
   IconDownload,
-  IconUpload,
   IconRefresh,
   IconClock,
   IconCheck,
   IconAlertTriangle,
   IconDatabase,
-  IconToggleLeft,
-  IconToggleRight,
   IconSearch,
   IconFilter,
-  IconEye,
-  IconEyeOff
 } from '@tabler/icons-react';
 import type { 
   TLEItem, 
@@ -76,7 +71,9 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterSource, setFilterSource] = useState<string>('all');
   const [showInactiveOnly, setShowInactiveOnly] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [celestrakCategories, setCelestrakCategories] = useState<CelestrakCategory[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars  
   const [isImporting, setIsImporting] = useState(false);
   const [validationResult, setValidationResult] = useState<TLEValidationResult | null>(null);
   

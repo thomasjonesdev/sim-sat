@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-import { Canvas, useFrame, useLoader } from '@react-three/fiber';
-import { useGLTF, Stage, Grid, OrbitControls, Environment } from '@react-three/drei';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { useGLTF, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { SatelliteData } from '@sim-sat/shared';
 
@@ -65,7 +65,7 @@ function SatelliteModel(props: any) {
   }, [scene]);
   
   // Apply live telemetry attitude data
-  useFrame((state, delta) => {
+  useFrame(() => {
     if (modelRef.current && satellite?.telemetry?.attitude) {
       const { roll, pitch, yaw } = satellite.telemetry.attitude;
       
