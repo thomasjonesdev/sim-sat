@@ -14,6 +14,9 @@ function SatelliteModel(props: any) {
   // Load the model
   const { scene } = useGLTF('/sat.glb');
   
+  // Extract satellite data from props
+  const satellite = props.satellite;
+  
   // Debug logging
   useEffect(() => {
     if (scene) {
@@ -61,12 +64,17 @@ function SatelliteModel(props: any) {
     }
   }, [scene]);
   
-//   useFrame((state, delta) => {
-//     if (modelRef.current) {
-//       // Gentle rotation
-//       modelRef.current.rotation.y += delta * 0.2;
-//     }
-//   });
+  // Apply live telemetry attitude data
+  useFrame((state, delta) => {
+    if (modelRef.current && satellite?.telemetry?.attitude) {
+      const { roll, pitch, yaw } = satellite.telemetry.attitude;
+      
+      // Convert degrees to radians and apply to satellite
+      modelRef.current.rotation.x = (pitch * Math.PI) / 180; // Pitch
+      modelRef.current.rotation.y = (yaw * Math.PI) / 180;   // Yaw
+      modelRef.current.rotation.z = (roll * Math.PI) / 180;  // Roll
+    }
+  });
 
   if (!scene) {
     console.log('Model not yet loaded...');
@@ -89,21 +97,6 @@ function SatelliteModel(props: any) {
   );
 }
 
-// Night sky background component
-function NightSkyBackground() {
-  const texture = useLoader(THREE.TextureLoader, '/night-sky.png');
-  
-  useEffect(() => {
-    if (texture) {
-      texture.mapping = THREE.EquirectangularReflectionMapping;
-    }
-  }, [texture]);
-  
-  return (
-    <primitive attach="background" object={texture} />
-  );
-}
-
 // Preload the model
 useGLTF.preload('/sat.glb');
 
@@ -116,20 +109,18 @@ export const SatelliteViewerPage: React.FC<SatelliteViewerPageProps> = ({ satell
         camera={{ position: [0, 5, 20], fov: 45 }}
         className="w-full h-full three-canvas"
       >
-        {/* Night sky background matching globe visualization */}
-        {/* <NightSkyBackground /> */}
         <fog attach="fog" args={['#000510', 70, 100]} />
         
         {/* Subtle ambient lighting for space */}
         <ambientLight intensity={0.1} />
         <directionalLight position={[10, 10, 5]} intensity={5} castShadow />
         
-        {/* Satellite tilted to fly forward */}
-        <SatelliteModel rotation={[Math.PI * 0.1, 0, Math.PI * 0.15]} />
+        {/* Satellite with live attitude telemetry */}
+        <SatelliteModel satellite={satellite} />
         
                 <OrbitControls 
           enableZoom={true}
-          enablePan={false}
+          enablePan={true}
           enableRotate={true}
           makeDefault 
           minPolarAngle={0}
@@ -151,6 +142,38 @@ export const SatelliteViewerPage: React.FC<SatelliteViewerPageProps> = ({ satell
               <div>Name: {satellite.name}</div>
               <div>Altitude: {((satellite.position?.alt ?? 0) * 6371).toFixed(0)} km</div>
               <div>Velocity: {(satellite.velocity?.magnitude ?? 0).toFixed(2)} km/s</div>
+              
+              {/* Live Attitude Telemetry */}
+              <div className="mt-3 border-t border-primary/30 pt-2">
+                <div className="text-primary font-bold text-xs mb-1">LIVE ATTITUDE</div>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <div className="text-muted-foreground">Roll</div>
+                    <div className="text-yellow-400 font-mono">
+                      {(satellite.telemetry?.attitude?.roll ?? 0).toFixed(1)}°
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Pitch</div>
+                    <div className="text-green-400 font-mono">
+                      {(satellite.telemetry?.attitude?.pitch ?? 0).toFixed(1)}°
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Yaw</div>
+                    <div className="text-blue-400 font-mono">
+                      {(satellite.telemetry?.attitude?.yaw ?? 0).toFixed(1)}°
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-1">
+                  <div className="text-muted-foreground text-xs">Rate</div>
+                  <div className="text-red-400 font-mono text-xs">
+                    {(satellite.telemetry?.attitude?.rate ?? 0).toFixed(3)}°/s
+                  </div>
+                </div>
+              </div>
+              
               <div className="mt-2 text-xs text-muted-foreground">
                 Use mouse to orbit • Scroll to zoom
               </div>
