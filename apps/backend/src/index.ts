@@ -140,7 +140,7 @@ io.on('connection', (socket) => {
   });
 
   // TLE Management Events
-  socket.on('createTLE', (data) => {
+  socket.on('createTLE', (data: any) => {
     console.log('📡 TLE creation requested:', data.name);
     try {
       const result = simulator.createTLE(data);
@@ -161,7 +161,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('updateTLE', (data) => {
+  socket.on('updateTLE', (data: any) => {
     console.log('🔧 TLE update requested:', data.id);
     try {
       const result = simulator.updateTLE(data);
@@ -243,7 +243,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('importTLEs', (data) => {
+  socket.on('importTLEs', (data: any) => {
     console.log('📥 TLE import requested:', data);
     // This would be implemented for importing from Celestrak
     // For now, just acknowledge the request

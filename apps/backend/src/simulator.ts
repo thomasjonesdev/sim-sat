@@ -47,7 +47,7 @@ export class SatelliteSimulator {
 
   private initializeFleet(): void {
     console.log('🛰️ Initializing satellite fleet...');
-    for (const [name, data] of Object.entries(TLE_DATA)) {
+    for (const [name, data] of Object.entries(TLE_DATA) as [string, any][]) {
       const satellite: SatelliteData = {
         name,
         satrec: null, // Not needed with tle.js
@@ -610,7 +610,7 @@ export class SatelliteSimulator {
 
   private initializeTLEManagement(): void {
     // Initialize with default TLE data
-    for (const [name, data] of Object.entries(TLE_DATA)) {
+    for (const [name, data] of Object.entries(TLE_DATA) as [string, any][]) {
       const id = this.generateId(name);
       const epoch = this.extractEpochFromTLE(data.tle);
       

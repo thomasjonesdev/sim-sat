@@ -275,7 +275,7 @@ export class TLEUpdater {
   public checkTLEAges(): void {
     console.log('🕒 Checking TLE ages...');
     
-    Object.entries(TLE_DATA).forEach(([name, data]) => {
+    Object.entries(TLE_DATA).forEach(([name, data]: [string, any]) => {
       const epoch = this.extractEpochFromTLE(data.tle);
       if (epoch) {
         const ageMs = Date.now() - epoch;

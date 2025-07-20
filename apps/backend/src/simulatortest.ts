@@ -279,7 +279,7 @@ describe('SatelliteSimulator', () => {
     it('should generate telemetry for all satellites', () => {
       const state = simulator.getState();
       
-      state.satellites.forEach(satellite => {
+      state.satellites.forEach((satellite: any) => {
         expect(satellite.telemetry).toBeDefined();
         expect(satellite.telemetry.attitude).toBeDefined();
         expect(satellite.telemetry.power).toBeDefined();
