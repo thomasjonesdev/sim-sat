@@ -72,10 +72,10 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   const [filterSource, setFilterSource] = useState<string>('all');
   const [showInactiveOnly, setShowInactiveOnly] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  // @ts-expect-error
+  // @ts-expect-error - CelestrakCategory is not defined in the shared package
   const [celestrakCategories, setCelestrakCategories] = useState<CelestrakCategory[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars  
-  // @ts-expect-error
+  // @ts-expect-error - isImporting is not defined in the shared package
   const [isImporting, setIsImporting] = useState(false);
   const [validationResult, setValidationResult] = useState<TLEValidationResult | null>(null);
   
