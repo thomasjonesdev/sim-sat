@@ -249,6 +249,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     }).catch(() => {
       // console.error('❌ Failed to load day/night textures:', error);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Update sun position in shader exactly like working example - this ensures day/night cycle updates
@@ -495,7 +496,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
         clearInterval(followInterval);
       }
     };
-  }, [config.isFollowing, selectedSatellite?.name, updateFollowMode, isGlobeReady]);
+  }, [config.isFollowing, selectedSatellite, updateFollowMode, isGlobeReady]);
 
   // Custom satellite rendering function
   const objectThreeObject = useCallback((d: any) => {
@@ -538,7 +539,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     }
     
     return mesh;
-  }, [selectedSatellite]);
+  }, []);
 
   // Debugging info (now commented out)
   // console.log('🌍 Globe rendering - Satellites:', satelliteObjectsMemo.length, 'Dynamic Orbital Paths:', pathData.length);
