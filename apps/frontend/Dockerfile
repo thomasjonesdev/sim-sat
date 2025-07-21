@@ -30,14 +30,21 @@ RUN yarn workspace @sim-sat/frontend build
 # Production stage
 FROM nginx:alpine
 
+# Install gettext for envsubst
+RUN apk add --no-cache gettext
+
 # Copy built files
 COPY --from=builder /app/apps/frontend/dist /usr/share/nginx/html
 
-# Copy nginx configuration
-COPY apps/frontend/nginx.conf /etc/nginx/nginx.conf
+# Copy nginx configuration template
+COPY apps/frontend/nginx.conf /etc/nginx/nginx.conf.template
 
-# Expose port 80
+# Copy and make startup script executable
+COPY apps/frontend/start.sh /start.sh
+RUN chmod +x /start.sh
+
+# Expose port (will be dynamic in Cloud Run)
 EXPOSE 80
 
-# Start nginx
-CMD ["nginx", "-g", "daemon off;"] 
+# Use startup script
+CMD ["/start.sh"] 
