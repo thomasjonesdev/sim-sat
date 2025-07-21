@@ -52,7 +52,7 @@ vi.mock('./simulator', () => ({
 }));
 
 // Import after mocking
-import { SatelliteSimulator } from './simulator';
+import { SatelliteSimulator } from './simulator.js';
 
 describe('Backend Server', () => {
   let app: express.Application;

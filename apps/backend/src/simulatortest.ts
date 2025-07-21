@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { SatelliteSimulator } from './simulator';
+import { SatelliteSimulator } from './simulator.js';
 import type { SimulationConfig } from '@sim-sat/shared';
 import { TLE_DATA, DEFAULT_CONFIG } from '@sim-sat/shared';
 

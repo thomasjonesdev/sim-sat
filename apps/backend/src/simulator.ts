@@ -23,7 +23,7 @@ import {
   getMeanMotion,
   getEpochTimestamp
 } from 'tle.js';
-import { TLEUpdater } from './tleUpdater';
+import { TLEUpdater } from './tleUpdater.js';
 
 export class SatelliteSimulator {
   private satellites = new Map<string, SatelliteData>();
