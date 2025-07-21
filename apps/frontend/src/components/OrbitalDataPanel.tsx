@@ -2,8 +2,6 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { FrequencyDisplay } from './FrequencyDisplay';
-import { TLEManager } from './TLEManager';
 import type { SatelliteData } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
 import { EARTH_RADIUS_KM } from '@sim-sat/shared';
@@ -24,8 +22,6 @@ interface OrbitalDataPanelProps {
 
 export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({ 
   satellite, 
-  socket, 
-  frequencyData, 
   failures,
   onFailureToggle 
 }) => {
