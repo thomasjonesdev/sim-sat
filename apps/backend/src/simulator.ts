@@ -50,7 +50,7 @@ export class SatelliteSimulator {
     for (const [name, data] of Object.entries(TLE_DATA) as [string, any][]) {
       const satellite: SatelliteData = {
         name,
-        satrec: null, // Not needed with tle.js
+        satrec: null,
         color: data.color,
         position: { lat: 0, lng: 0, alt: 0 },
         velocity: { x: 0, y: 0, z: 0, magnitude: 0 },
