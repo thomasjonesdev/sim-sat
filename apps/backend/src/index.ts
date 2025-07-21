@@ -11,24 +11,37 @@ const server = createServer(app);
 // Configure CORS origins
 const getAllowedOrigins = () => {
   if (process.env.NODE_ENV === 'production') {
-    // In production, allow your Vercel frontend URL
-    return process.env.FRONTEND_URL || 'https://your-vercel-app.vercel.app';
+    // In production, allow the deployed frontend URL
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (frontendUrl) {
+      console.log(`🌐 Production CORS allowing origin: ${frontendUrl}`);
+      return frontendUrl;
+    }
+    // Fallback for production (should not happen with proper deployment)
+    console.warn('⚠️ FRONTEND_URL not set in production, using default');
+    return 'https://your-cloud-run-frontend.a.run.app';
   }
   // In development, allow localhost
+  console.log('🛠️ Development CORS allowing origin: http://localhost:3000');
   return 'http://localhost:3000';
 };
 
+const allowedOrigins = getAllowedOrigins();
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(server, {
   cors: {
-    origin: getAllowedOrigins(),
+    origin: allowedOrigins,
     methods: ['GET', 'POST']
   }
 });
 
+console.log(`🔒 Socket.IO CORS configured for origin: ${allowedOrigins}`);
+
 // Middleware
 app.use(cors({
-  origin: getAllowedOrigins()
+  origin: allowedOrigins
 }));
+
+console.log(`🔒 Express CORS configured for origin: ${allowedOrigins}`);
 app.use(express.json());
 
 // Initialize satellite simulator
