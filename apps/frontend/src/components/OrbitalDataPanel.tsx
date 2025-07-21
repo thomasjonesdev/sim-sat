@@ -187,10 +187,10 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
       )}
 
       {/* System Frequency */}
-      <FrequencyDisplay frequencyData={frequencyData} />
+      {/* <FrequencyDisplay frequencyData={frequencyData} /> */}
 
       {/* TLE Manager */}
-      <TLEManager socket={socket} />
+      {/* <TLEManager socket={socket} /> */}
 
       {/* System Failures */}
       <div className="mt-auto">

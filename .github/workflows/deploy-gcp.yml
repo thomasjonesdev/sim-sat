@@ -99,7 +99,7 @@ jobs:
             --platform managed \
             --region $REGION \
             --allow-unauthenticated \
-            --set-env-vars="NODE_ENV=production" \
+            --set-env-vars="NODE_ENV=production,FRONTEND_URL=https://temp-placeholder.com" \
             --memory 1Gi \
             --cpu 1 \
             --min-instances 0 \
@@ -152,8 +152,10 @@ jobs:
 
       - name: Build and push frontend Docker image
         run: |
+          echo "🔨 Building frontend with VITE_BACKEND_URL=${{ needs.deploy-backend.outputs.backend-url }}"
           docker build -f apps/frontend/Dockerfile \
             --build-arg VITE_BACKEND_URL=${{ needs.deploy-backend.outputs.backend-url }} \
+            --no-cache \
             -t $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY_NAME/$FRONTEND_SERVICE:$GITHUB_SHA .
           docker push $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY_NAME/$FRONTEND_SERVICE:$GITHUB_SHA
 
@@ -174,9 +176,14 @@ jobs:
       - name: Update backend CORS
         run: |
           FRONTEND_URL=$(gcloud run services describe $FRONTEND_SERVICE --region $REGION --format 'value(status.url)')
+          echo "🔒 Updating backend CORS to allow origin: $FRONTEND_URL"
           gcloud run services update $BACKEND_SERVICE \
             --region $REGION \
             --set-env-vars="NODE_ENV=production,FRONTEND_URL=$FRONTEND_URL"
+          
+          echo "⏳ Waiting for backend to restart with new CORS configuration..."
+          sleep 30
+          echo "✅ Backend CORS configuration should be active"
 
       - name: Get deployment URLs
         run: |

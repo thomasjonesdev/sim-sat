@@ -59,15 +59,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     <div className="w-full h-screen bg-background grid grid-rows-[60px_1fr]">
       {/* Top Menu Bar */}
       <div className="bg-main border-b border-border flex items-center justify-between px-2">
-        {/* Left side - Connection status */}
-        <div className="flex items-center space-x-4">
-          <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-xs font-medium border ${
-          isConnected 
-            ? 'bg-sparkline/10 border-sparkline/30 text-sparkline' 
-            : 'bg-alternate/10 border-alternate/30 text-alternate'
-        }`}>
-          {isConnected ? '● CONNECTED' : '● DISCONNECTED'}
-        </div>
+        {/* Left side - Simulation Time */}
+        <div className="flex items-center space-x-2">
+          <div className="flex items-center px-4 py-2 rounded-md text-xs font-medium border bg-sparkline/10 border-sparkline/30 text-sparkline">
+            <span className="font-mono">SIM TIME: {frequencyData.simTime}</span>
+          </div>
         <SimulatorControls 
             config={config}
             onConfigChange={onConfigChange}
