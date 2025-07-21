@@ -11,6 +11,8 @@ env:
   REGION: us-central1
   BACKEND_SERVICE: sim-sat-backend
   FRONTEND_SERVICE: sim-sat-frontend
+  ARTIFACT_REGISTRY_LOCATION: us-central1
+  REPOSITORY_NAME: sim-sat-repo
 
 jobs:
   test:
@@ -67,19 +69,27 @@ jobs:
       - name: Setup Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Configure Docker for GCR
-        run: gcloud auth configure-docker
+      - name: Configure Docker for Artifact Registry
+        run: |
+          gcloud auth configure-docker $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev
+
+      - name: Create Artifact Registry repository (if not exists)
+        run: |
+          gcloud artifacts repositories create $REPOSITORY_NAME \
+            --repository-format=docker \
+            --location=$ARTIFACT_REGISTRY_LOCATION \
+            --description="Docker repository for sim-sat" || true
 
       - name: Build and push backend Docker image
         run: |
-          docker build -f apps/backend/Dockerfile -t gcr.io/$PROJECT_ID/$BACKEND_SERVICE:$GITHUB_SHA .
-          docker push gcr.io/$PROJECT_ID/$BACKEND_SERVICE:$GITHUB_SHA
+          docker build -f apps/backend/Dockerfile -t $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY_NAME/$BACKEND_SERVICE:$GITHUB_SHA .
+          docker push $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY_NAME/$BACKEND_SERVICE:$GITHUB_SHA
 
       - name: Deploy backend to Cloud Run
         id: deploy-backend
         run: |
           gcloud run deploy $BACKEND_SERVICE \
-            --image gcr.io/$PROJECT_ID/$BACKEND_SERVICE:$GITHUB_SHA \
+            --image $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY_NAME/$BACKEND_SERVICE:$GITHUB_SHA \
             --platform managed \
             --region $REGION \
             --allow-unauthenticated \
@@ -131,18 +141,19 @@ jobs:
       - name: Setup Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Configure Docker for GCR
-        run: gcloud auth configure-docker
+      - name: Configure Docker for Artifact Registry
+        run: |
+          gcloud auth configure-docker $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev
 
       - name: Build and push frontend Docker image
         run: |
-          docker build -f apps/frontend/Dockerfile -t gcr.io/$PROJECT_ID/$FRONTEND_SERVICE:$GITHUB_SHA .
-          docker push gcr.io/$PROJECT_ID/$FRONTEND_SERVICE:$GITHUB_SHA
+          docker build -f apps/frontend/Dockerfile -t $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY_NAME/$FRONTEND_SERVICE:$GITHUB_SHA .
+          docker push $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY_NAME/$FRONTEND_SERVICE:$GITHUB_SHA
 
       - name: Deploy frontend to Cloud Run
         run: |
           gcloud run deploy $FRONTEND_SERVICE \
-            --image gcr.io/$PROJECT_ID/$FRONTEND_SERVICE:$GITHUB_SHA \
+            --image $ARTIFACT_REGISTRY_LOCATION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY_NAME/$FRONTEND_SERVICE:$GITHUB_SHA \
             --platform managed \
             --region $REGION \
             --allow-unauthenticated \
