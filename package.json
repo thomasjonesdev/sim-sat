@@ -4,32 +4,32 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"yarn workspace @sim-sat/backend dev\" \"yarn workspace @sim-sat/frontend dev\"",
-    "dev:frontend": "yarn workspace @sim-sat/frontend dev",
-    "dev:backend": "yarn workspace @sim-sat/backend dev",
-    "build": "yarn workspace @sim-sat/shared build && yarn workspace @sim-sat/backend build && yarn workspace @sim-sat/frontend build",
-    "build:frontend": "yarn workspace @sim-sat/shared build && yarn workspace @sim-sat/frontend build",
-    "build:backend": "yarn workspace @sim-sat/shared build && yarn workspace @sim-sat/backend build",
-    "build:shared": "yarn workspace @sim-sat/shared build",
-    "install:all": "yarn install",
-    "lint": "yarn workspace @sim-sat/frontend lint && yarn workspace @sim-sat/backend lint",
-    "lint:frontend": "yarn workspace @sim-sat/frontend lint",
-    "lint:backend": "yarn workspace @sim-sat/backend lint",
-    "test": "yarn test:shared && yarn test:backend && yarn test:frontend",
-    "test:shared": "yarn workspace @sim-sat/shared test",
-    "test:frontend": "yarn workspace @sim-sat/frontend test",
-    "test:backend": "yarn workspace @sim-sat/backend test",
-    "test:watch": "concurrently \"yarn workspace @sim-sat/shared test:watch\" \"yarn workspace @sim-sat/backend test:watch\" \"yarn workspace @sim-sat/frontend test:watch\"",
-    "test:coverage": "yarn test:coverage:shared && yarn test:coverage:backend && yarn test:coverage:frontend && yarn test:coverage:report",
-    "test:coverage:shared": "yarn workspace @sim-sat/shared test:coverage",
-    "test:coverage:frontend": "yarn workspace @sim-sat/frontend test:coverage",
-    "test:coverage:backend": "yarn workspace @sim-sat/backend test:coverage",
+    "dev": "concurrently \"pnpm --filter @sim-sat/backend dev\" \"pnpm --filter @sim-sat/frontend dev\"",
+    "dev:frontend": "pnpm --filter @sim-sat/frontend dev",
+    "dev:backend": "pnpm --filter @sim-sat/backend dev",
+    "build": "pnpm --filter @sim-sat/shared build && pnpm --filter @sim-sat/backend build && pnpm --filter @sim-sat/frontend build",
+    "build:frontend": "pnpm --filter @sim-sat/shared build && pnpm --filter @sim-sat/frontend build",
+    "build:backend": "pnpm --filter @sim-sat/shared build && pnpm --filter @sim-sat/backend build",
+    "build:shared": "pnpm --filter @sim-sat/shared build",
+    "install:all": "pnpm install",
+    "lint": "pnpm --filter @sim-sat/frontend lint && pnpm --filter @sim-sat/backend lint",
+    "lint:frontend": "pnpm --filter @sim-sat/frontend lint",
+    "lint:backend": "pnpm --filter @sim-sat/backend lint",
+    "test": "pnpm test:shared && pnpm test:backend && pnpm test:frontend",
+    "test:shared": "pnpm --filter @sim-sat/shared test",
+    "test:frontend": "pnpm --filter @sim-sat/frontend test",
+    "test:backend": "pnpm --filter @sim-sat/backend test",
+    "test:watch": "concurrently \"pnpm --filter @sim-sat/shared test:watch\" \"pnpm --filter @sim-sat/backend test:watch\" \"pnpm --filter @sim-sat/frontend test:watch\"",
+    "test:coverage": "pnpm test:coverage:shared && pnpm test:coverage:backend && pnpm test:coverage:frontend && pnpm test:coverage:report",
+    "test:coverage:shared": "pnpm --filter @sim-sat/shared test:coverage",
+    "test:coverage:frontend": "pnpm --filter @sim-sat/frontend test:coverage",
+    "test:coverage:backend": "pnpm --filter @sim-sat/backend test:coverage",
     "test:coverage:report": "node scripts/coverage-report.js",
-    "test:integration": "yarn test:integration:frontend && yarn test:integration:backend",
-    "test:integration:frontend": "yarn workspace @sim-sat/frontend test src/test/integration/",
-    "test:integration:backend": "yarn workspace @sim-sat/backend test src/test/integration/",
-    "test:all": "yarn test && yarn test:integration",
-    "test:ci": "yarn test:coverage && yarn test:integration"
+    "test:integration": "pnpm test:integration:frontend && pnpm test:integration:backend",
+    "test:integration:frontend": "pnpm --filter @sim-sat/frontend test src/test/integration/",
+    "test:integration:backend": "pnpm --filter @sim-sat/backend test src/test/integration/",
+    "test:all": "pnpm test && pnpm test:integration",
+    "test:ci": "pnpm test:coverage && pnpm test:integration"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
@@ -41,5 +41,10 @@
   ],
   "dependencies": {
     "@radix-ui/react-separator": "^1.1.7"
+  },
+  "pnpm": {
+    "overrides": {
+      "vite": "npm:rolldown-vite@^7.0.5"
+    }
   }
 }

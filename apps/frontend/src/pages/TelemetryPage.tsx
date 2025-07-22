@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-import { VisxMultiLineChart } from '../components/VisxMultiLineChart';
-import { VisxDualAxisChart } from '../components/VisxDualAxisChart';
+import { VisxMultiLineChart } from '../components/charts/VisxMultiLineChart';
+import { VisxDualAxisChart } from '../components/charts/VisxDualAxisChart';
 import type { SatelliteData } from '@sim-sat/shared';
 import { 
   IconActivity, 
@@ -246,13 +246,13 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
               leftAxis={{
                 key: 'battery',
                 name: 'Battery %',
-                color: '#22c55e',
+                color: '#a4d4a2',
                 label: 'Battery %'
               }}
               rightAxis={{
                 key: 'solar',
                 name: 'Solar (×10W)',
-                color: '#f59e0b',
+                color: '#E9E9B3',
                 label: 'Solar Power (×10W)'
               }}
               title="Battery & Solar Power"
@@ -269,9 +269,9 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <VisxMultiLineChart
               data={chartData}
               lines={[
-                { key: 'coreTemp', name: 'Core', color: '#ef4444' },
-                { key: 'solarTemp', name: 'Solar', color: '#f59e0b' },
-                { key: 'batteryTemp', name: 'Battery', color: '#3b82f6' }
+                { key: 'coreTemp', name: 'Core', color: '#683536' },
+                { key: 'solarTemp', name: 'Solar', color: '#b4dde7' },
+                { key: 'batteryTemp', name: 'Battery', color: '#a4d4a2' }
               ]}
               title="Temperature Monitoring"
               yAxisLabel="Temperature (°C)"
@@ -290,13 +290,13 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
               leftAxis={{
                 key: 'signal',
                 name: 'Signal %',
-                color: '#06b6d4',
+                color: '#a4d4a2',
                 label: 'Signal Strength %'
               }}
               rightAxis={{
                 key: 'packetLoss',
                 name: 'Packet Loss (×10%)',
-                color: '#ef4444',
+                color: '#683536',
                 label: 'Packet Loss (×10%)'
               }}
               title="Signal & Packet Loss"
@@ -313,9 +313,9 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <VisxMultiLineChart
               data={chartData}
               lines={[
-                { key: 'roll', name: 'Roll', color: '#ef4444' },
-                { key: 'pitch', name: 'Pitch', color: '#22c55e' },
-                { key: 'yaw', name: 'Yaw', color: '#3b82f6' }
+                { key: 'roll', name: 'Roll', color: '#a4d4a2' },
+                { key: 'pitch', name: 'Pitch', color: '#506e7b' },
+                { key: 'yaw', name: 'Yaw', color: '#683536' }
               ]}
               title="Attitude Angles"
               yAxisLabel="Angle (degrees)"

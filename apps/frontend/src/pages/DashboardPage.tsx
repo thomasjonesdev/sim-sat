@@ -6,9 +6,9 @@ import type {
   SunPosition 
 } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
-import { GlobeVisualization } from '../components/GlobeVisualization';
-import { LiveTelemetryPanel } from '../components/LiveTelemetryPanel';
-import { OrbitalDataPanel } from '../components/OrbitalDataPanel';
+import { GlobeVisualization } from '../components/GlobeVisualization/GlobeVisualization';
+import { LiveTelemetryPanel } from '../components/LiveTelemetryPanel/LiveTelemetryPanel';
+import { OrbitalDataPanel } from '../components/OrbitalDataPanel/OrbitalDataPanel';
 
 interface DashboardPageProps {
   socket: Socket | null;

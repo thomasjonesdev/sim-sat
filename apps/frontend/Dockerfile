@@ -1,16 +1,19 @@
 # Build stage
 FROM node:20-alpine as builder
 
+# Install pnpm
+RUN npm install -g pnpm
+
 # Set working directory
 WORKDIR /app
 
 # Copy package files
-COPY package.json yarn.lock ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/frontend/package.json ./apps/frontend/
 
 # Install dependencies
-RUN yarn install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 # Copy source code
 COPY packages/shared ./packages/shared
@@ -18,14 +21,14 @@ COPY apps/frontend ./apps/frontend
 COPY tsconfig.json ./
 
 # Build shared package first
-RUN yarn workspace @sim-sat/shared build
+RUN pnpm --filter @sim-sat/shared build
 
 # Build frontend
 ARG VITE_BACKEND_URL
 ENV VITE_BACKEND_URL=$VITE_BACKEND_URL
 ENV NODE_ENV=production
 
-RUN yarn workspace @sim-sat/frontend build
+RUN pnpm --filter @sim-sat/frontend build
 
 # Production stage
 FROM nginx:alpine

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { Button } from '@/components/ui/button';
-import { VisxSparkline } from './VisxSparkline';
+import { VisxSparkline } from '../charts/VisxSparkline';
 import type { SatelliteData } from '@sim-sat/shared';
 import { EARTH_RADIUS_KM } from '@sim-sat/shared';
 import { 

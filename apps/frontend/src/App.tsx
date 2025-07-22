@@ -12,7 +12,7 @@ import type {
   TLEManagementState,
 } from '@sim-sat/shared';
 import { DEFAULT_CONFIG, SOCKET_EVENTS } from '@sim-sat/shared';
-import { AppLayout } from './components/AppLayout';
+import { AppLayout } from './components/AppLayout/AppLayout';
 
 // Default TLE state (moved from TLEManagementPage)
 const DEFAULT_TLE_STATE: TLEManagementState = {

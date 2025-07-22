@@ -8,13 +8,13 @@ import type {
   TLEManagementState
 } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
-import { Sidebar } from './Sidebar';
-import { SimulatorControls } from './SimulatorControls';
-import { SatelliteSelector } from './SatelliteSelector';
-import { DashboardPage } from '../pages/DashboardPage';
-import { TelemetryPage } from '../pages/TelemetryPage';
-import { TLEManagementPage } from '../pages/TLEManagementPage';
-import { SatelliteViewerPage } from '../pages/SatelliteViewerPage';
+import { Sidebar } from '../Sidebar/Sidebar';
+import { SimulatorControls } from '../SimulatorControls/SimulatorControls';
+import { SatelliteSelector } from '../SatelliteSelector/SatelliteSelector';
+import { DashboardPage } from '../../pages/DashboardPage';
+import { TelemetryPage } from '../../pages/TelemetryPage';
+import { TLEManagementPage } from '../../pages/TLEManagementPage';
+import { SatelliteViewerPage } from '../../pages/SatelliteViewerPage';
 
 interface AppLayoutProps {
   socket: Socket | null;
