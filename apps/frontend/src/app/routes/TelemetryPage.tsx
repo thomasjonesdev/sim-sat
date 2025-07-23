@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-import { VisxMultiLineChart } from '../components/charts/VisxMultiLineChart';
-import { VisxDualAxisChart } from '../components/charts/VisxDualAxisChart';
+import { VisxMultiLineChart } from '../../components/charts/MultiLineChart';
+import { VisxDualAxisChart } from '../../components/charts/DualAxisChart';
 import type { SatelliteData } from '@sim-sat/shared';
 import { 
   IconActivity, 

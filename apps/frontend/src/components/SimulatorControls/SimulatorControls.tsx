@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { usePreferences } from '../../contexts/PreferencesContext';
 
 interface SimulatorControlsProps {
   config: SimulationConfig;
@@ -30,7 +31,7 @@ interface SimulatorControlsProps {
   compact?: boolean;
 }
 
-export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
+const SimulatorControlsComponent: React.FC<SimulatorControlsProps> = ({
   config,
   onConfigChange,
   onFailureToggle,
@@ -39,19 +40,26 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
   failures,
   compact = false
 }) => {
+  const { preferences, updatePreference } = usePreferences();
+  
   const toggleSimulation = () => {
     onConfigChange({ isRunning: !config.isRunning });
   };
 
   const toggleFollow = () => {
-    onConfigChange({ isFollowing: !config.isFollowing });
+    const newFollowingState = !preferences.isFollowing;
+    updatePreference('isFollowing', newFollowingState);
+    onConfigChange({ isFollowing: newFollowingState });
   };
 
   const togglePaths = () => {
-    onConfigChange({ showPaths: !config.showPaths });
+    const newPathsState = !preferences.showPaths;
+    updatePreference('showPaths', newPathsState);
+    onConfigChange({ showPaths: newPathsState });
   };
 
   const resetView = () => {
+    updatePreference('isFollowing', false);
     onConfigChange({ isFollowing: false });
   };
 
@@ -80,7 +88,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
               size="sm"
               className="font-mono text-xs border-text-active text-text-active hover:bg-text-active hover:text-black"
             >
-              {config.timeScale}x <IconChevronDown size={12} className="ml-1" />
+              {preferences.timeScale}x <IconChevronDown size={12} className="ml-1" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-32 p-2" align="start">
@@ -88,9 +96,12 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
               {timeScaleOptions.map((scale) => (
                 <button
                   key={scale}
-                  onClick={() => onConfigChange({ timeScale: scale })}
+                  onClick={() => {
+                    updatePreference('timeScale', scale);
+                    onConfigChange({ timeScale: scale });
+                  }}
                   className={`w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors ${
-                    config.timeScale === scale ? 'bg-primary/20 text-primary' : 'text-foreground'
+                    preferences.timeScale === scale ? 'bg-primary/20 text-primary' : 'text-foreground'
                   }`}
                 >
                   {scale}x
@@ -108,7 +119,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
               size="sm"
               className="font-mono text-xs border-text-active text-text-active hover:bg-text-active hover:text-black"
             >
-              {config.updateRate}Hz <IconChevronDown size={12} className="ml-1" />
+              {preferences.updateRate}Hz <IconChevronDown size={12} className="ml-1" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-32 p-2" align="start">
@@ -116,9 +127,12 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
               {updateRateOptions.map((rate) => (
                 <button
                   key={rate}
-                  onClick={() => onConfigChange({ updateRate: rate })}
+                  onClick={() => {
+                    updatePreference('updateRate', rate);
+                    onConfigChange({ updateRate: rate });
+                  }}
                   className={`w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors ${
-                    config.updateRate === rate ? 'bg-primary/20 text-primary' : 'text-foreground'
+                    preferences.updateRate === rate ? 'bg-primary/20 text-primary' : 'text-foreground'
                   }`}
                 >
                   {rate}Hz
@@ -144,16 +158,16 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
               <button
                 onClick={() => toggleFollow()}
                 className={`w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors ${
-                  config.isFollowing ? 'bg-primary/20 text-primary' : 'text-foreground'
+                  preferences.isFollowing ? 'bg-primary/20 text-primary' : 'text-foreground'
                 }`}
               >
                 <IconMapPin size={12} className="mr-2 inline" />
-                {config.isFollowing ? 'Following' : 'Follow'}
+                {preferences.isFollowing ? 'Following' : 'Follow'}
               </button>
               <button
                 onClick={() => togglePaths()}
                 className={`w-full px-3 py-2 text-xs font-mono text-left rounded hover:bg-muted/50 transition-colors ${
-                  config.showPaths ? 'bg-primary/20 text-primary' : 'text-foreground'
+                  preferences.showPaths ? 'bg-primary/20 text-primary' : 'text-foreground'
                 }`}
               >
                 <IconRoute size={12} className="mr-2 inline" />
@@ -161,16 +175,19 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
               </button>
               <div className="border-t border-border my-1"></div>
               <div className="px-3 py-2 text-xs font-mono text-muted-foreground">
-                Orbits: {config.orbitalPathOrbits || 1}
+                Orbits: {preferences.orbitalPathOrbits}
               </div>
               <div className="px-3 py-1 space-y-1">
                 <div className="grid grid-cols-3 gap-1">
                   {[1, 2, 3].map((orbits) => (
                     <button
                       key={orbits}
-                      onClick={() => onConfigChange({ orbitalPathOrbits: orbits })}
+                      onClick={() => {
+                        updatePreference('orbitalPathOrbits', orbits);
+                        onConfigChange({ orbitalPathOrbits: orbits });
+                      }}
                       className={`px-2 py-1 text-xs font-mono rounded transition-colors ${
-                        (config.orbitalPathOrbits || 1) === orbits ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                        preferences.orbitalPathOrbits === orbits ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                       }`}
                     >
                       {orbits}
@@ -264,8 +281,11 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
         </CardHeader>
         <CardContent className="space-y-3">
           <Slider
-            value={[config.timeScale]}
-            onValueChange={(value: number[]) => onConfigChange({ timeScale: value[0] })}
+            value={[preferences.timeScale]}
+            onValueChange={(value: number[]) => {
+              updatePreference('timeScale', value[0]);
+              onConfigChange({ timeScale: value[0] });
+            }}
             max={100}
             min={0.1}
             step={0.1}
@@ -273,7 +293,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           />
           <div className="text-right">
             <span className="text-muted-foreground font-mono text-sm">
-              {config.timeScale.toFixed(1)}x
+              {preferences.timeScale.toFixed(1)}x
             </span>
           </div>
         </CardContent>
@@ -287,8 +307,11 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
         </CardHeader>
         <CardContent className="space-y-3">
           <Slider
-            value={[config.updateRate]}
-            onValueChange={(value: number[]) => onConfigChange({ updateRate: value[0] })}
+            value={[preferences.updateRate]}
+            onValueChange={(value: number[]) => {
+              updatePreference('updateRate', value[0]);
+              onConfigChange({ updateRate: value[0] });
+            }}
             max={100}
             min={10}
             step={5}
@@ -296,7 +319,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           />
           <div className="text-right">
             <span className="text-muted-foreground font-mono text-sm">
-              {config.updateRate} Hz
+              {preferences.updateRate} Hz
             </span>
           </div>
         </CardContent>
@@ -310,15 +333,15 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
         </CardHeader>
         <CardContent className="space-y-2">
           <Button 
-            variant={config.isFollowing ? "default" : "outline"}
+            variant={preferences.isFollowing ? "default" : "outline"}
             onClick={toggleFollow}
             className="w-full justify-start font-mono"
           >
             <IconMapPin size={16} className="mr-2" />
-            {config.isFollowing ? 'FOLLOWING' : 'FOLLOW'}
+            {preferences.isFollowing ? 'FOLLOWING' : 'FOLLOW'}
           </Button>
           <Button 
-            variant={config.showPaths ? "default" : "outline"}
+            variant={preferences.showPaths ? "default" : "outline"}
             onClick={togglePaths}
             className="w-full justify-start font-mono"
           >
@@ -346,14 +369,17 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground font-mono text-sm">Orbits</span>
-              <span className="text-foreground font-mono text-sm">{config.orbitalPathOrbits || 1}</span>
+              <span className="text-foreground font-mono text-sm">{preferences.orbitalPathOrbits}</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
               {[1, 2, 3].map((orbits) => (
                 <Button
                   key={orbits}
-                  variant={(config.orbitalPathOrbits || 1) === orbits ? "default" : "outline"}
-                  onClick={() => onConfigChange({ orbitalPathOrbits: orbits })}
+                  variant={preferences.orbitalPathOrbits === orbits ? "default" : "outline"}
+                  onClick={() => {
+                    updatePreference('orbitalPathOrbits', orbits);
+                    onConfigChange({ orbitalPathOrbits: orbits });
+                  }}
                   className="font-mono text-xs"
                   size="sm"
                 >
@@ -365,11 +391,14 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground font-mono text-sm">Resolution</span>
-              <span className="text-foreground font-mono text-sm">{config.orbitalPathResolution || 2}m</span>
+              <span className="text-foreground font-mono text-sm">{preferences.orbitalPathResolution}m</span>
             </div>
             <Slider
-              value={[config.orbitalPathResolution || 2]}
-              onValueChange={(value: number[]) => onConfigChange({ orbitalPathResolution: value[0] })}
+              value={[preferences.orbitalPathResolution]}
+              onValueChange={(value: number[]) => {
+                updatePreference('orbitalPathResolution', value[0]);
+                onConfigChange({ orbitalPathResolution: value[0] });
+              }}
               max={10}
               min={0.5}
               step={0.5}
@@ -418,4 +447,7 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
       </Card>
     </div>
   );
-}; 
+};
+
+// Memoize component to prevent unnecessary re-renders
+export const SimulatorControls = React.memo(SimulatorControlsComponent); 

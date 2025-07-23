@@ -1,343 +1,503 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+import { Button } from '@/components/ui/button';
+import { VisxSparkline } from '../charts/Sparkline';
 import type { SatelliteData } from '@sim-sat/shared';
 import { EARTH_RADIUS_KM } from '@sim-sat/shared';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { 
+  IconBattery, 
+  IconThermometer, 
+  IconWifi, 
+  IconActivity,
+  IconRocket,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconTrash
+} from '@tabler/icons-react';
 
-interface TelemetryPanelProps {
-  satellite: SatelliteData | null;
+interface TelemetryHistory {
+  timestamp: number;
+  battery: number;
+  solar: number;
+  voltage: number;
+  coreTemp: number;
+  solarTemp: number;
+  batteryTemp: number;
+  signal: number;
+  dataRate: number;
+  roll: number;
+  pitch: number;
+  yaw: number;
+  altitude: number;
+  velocity: number;
 }
 
-export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({ satellite }) => {
+interface LiveTelemetryPanelProps {
+  satellite: SatelliteData | null;
+  failures: Set<string>;
+}
+
+const TelemetryPanelComponent: React.FC<LiveTelemetryPanelProps> = ({ satellite, failures }) => {
+  const [history, setHistory] = useState<TelemetryHistory[]>([]);
+  const [isRecording, setIsRecording] = useState(true);
+  const [maxPoints] = useState(100);
+  const historyRef = useRef<TelemetryHistory[]>([]);
+
+  // Update history when satellite data changes
+  useEffect(() => {
+    if (!satellite || !isRecording) return;
+
+    // Throttle updates to prevent excessive re-renders
+    const lastUpdate = historyRef.current[historyRef.current.length - 1];
+    const currentTime = Date.now();
+    
+    // Setting minimum update rate to 10ms
+    if (lastUpdate && currentTime - lastUpdate.timestamp < 10) {
+      return;
+    }
+
+    const newDataPoint: TelemetryHistory = {
+      timestamp: currentTime,
+      battery: satellite.telemetry?.power?.battery ?? 0,
+      solar: satellite.telemetry?.power?.solar ?? 0,
+      voltage: satellite.telemetry?.power?.voltage ?? 0,
+      coreTemp: satellite.telemetry?.thermal?.core ?? 0,
+      solarTemp: satellite.telemetry?.thermal?.solar ?? 0,
+      batteryTemp: satellite.telemetry?.thermal?.battery ?? 0,
+      signal: satellite.telemetry?.communications?.signal ?? 0,
+      dataRate: satellite.telemetry?.communications?.dataRate ?? 0,
+      roll: satellite.telemetry?.attitude?.roll ?? 0,
+      pitch: satellite.telemetry?.attitude?.pitch ?? 0,
+      yaw: satellite.telemetry?.attitude?.yaw ?? 0,
+      altitude: (satellite.position?.alt ?? 0) * EARTH_RADIUS_KM,
+      velocity: satellite.velocity?.magnitude ?? 0
+    };
+
+    // Only update if the data has actually changed significantly
+    if (lastUpdate) {
+      const hasSignificantChange = Math.abs(newDataPoint.battery - lastUpdate.battery) > 0.1 ||
+        Math.abs(newDataPoint.solar - lastUpdate.solar) > 1 ||
+        Math.abs(newDataPoint.voltage - lastUpdate.voltage) > 0.1 ||
+        Math.abs(newDataPoint.coreTemp - lastUpdate.coreTemp) > 0.1 ||
+        Math.abs(newDataPoint.signal - lastUpdate.signal) > 1 ||
+        Math.abs(newDataPoint.altitude - lastUpdate.altitude) > 1;
+      
+      if (!hasSignificantChange) {
+        return;
+      }
+    }
+
+    setHistory(prev => {
+      const newHistory = [...prev, newDataPoint];
+      if (newHistory.length > maxPoints) {
+        newHistory.shift();
+      }
+      historyRef.current = newHistory;
+      return newHistory;
+    });
+  }, [satellite?.name, satellite?.telemetry, satellite?.position, satellite?.velocity, isRecording, maxPoints]);
+
+  const toggleRecording = () => {
+    setIsRecording(!isRecording);
+  };
+
+  const clearHistory = () => {
+    setHistory([]);
+    historyRef.current = [];
+  };
+
+  const getDataArray = (key: keyof TelemetryHistory) => {
+    return history.map(h => h[key] as number);
+  };
+
+  const getCurrentValue = (key: keyof TelemetryHistory) => {
+    const data = getDataArray(key);
+    return data[data.length - 1] ?? 0;
+  };
+
+  const getSparklineColor = (systemType: 'power' | 'thermal' | 'comm' | 'attitude' | 'orbital', telemetryKey?: keyof TelemetryHistory): string => {
+    const nominalColor = '#a4d4a2';
+    const errorColor = '#683536';
+    
+    // Check if the corresponding system has a failure
+    const hasSystemFailure = failures.has(systemType);
+    
+    // For power system, also check if values are degrading
+    if (systemType === 'power' && telemetryKey) {
+      const currentValue = getCurrentValue(telemetryKey);
+      
+      if (telemetryKey === 'battery' && currentValue < 50) {
+        return errorColor;
+      }
+      if (telemetryKey === 'solar' && currentValue < 100) {
+        return errorColor;
+      }
+      if (telemetryKey === 'voltage' && currentValue < 26) {
+        return errorColor;
+      }
+    }
+    
+    // For thermal system, check for overheating
+    if (systemType === 'thermal' && telemetryKey) {
+      const currentValue = getCurrentValue(telemetryKey);
+      
+      if (telemetryKey === 'coreTemp' && currentValue > 45) {
+        return errorColor;
+      }
+      if (telemetryKey === 'solarTemp' && currentValue > 60) {
+        return errorColor;
+      }
+      if (telemetryKey === 'batteryTemp' && currentValue > 40) {
+        return errorColor;
+      }
+    }
+    
+    // For comm system, check for poor signal
+    if (systemType === 'comm' && telemetryKey) {
+      const currentValue = getCurrentValue(telemetryKey);
+      
+      if (telemetryKey === 'signal' && currentValue < 70) {
+        return errorColor;
+      }
+      if (telemetryKey === 'dataRate' && currentValue < 1000) {
+        return errorColor;
+      }
+    }
+    
+    // For attitude and orbital systems, check if any critical system has failed
+    if (systemType === 'attitude' || systemType === 'orbital') {
+      // Show error color if any critical system (power/comm) has failed, as they affect attitude/orbital
+      const hasCriticalFailure = failures.has('power') || failures.has('comm');
+      return hasCriticalFailure ? errorColor : nominalColor;
+    }
+    
+    return hasSystemFailure ? errorColor : nominalColor;
+  };
+
   if (!satellite) {
     return (
-      <Card className="bg-card border-border">
-        <CardHeader>
-          <CardTitle className="text-primary font-mono text-sm uppercase tracking-wider flex items-center">
-            <span className="w-2 h-2 bg-primary mr-2 animate-pulse"></span>
-            TELEMETRY
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-muted-foreground font-mono text-sm">No satellite selected</div>
-        </CardContent>
-      </Card>
+      <div className="p-4 space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+             TELEMETRY
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center text-muted-foreground">
+              No satellite selected
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
-  // Safe number formatting with fallbacks
-  const safeFixed = (value: number | undefined | null, digits: number = 2): string => {
-    return (value ?? 0).toFixed(digits);
-  };
-
-  const getStatusColor = (value: number, good: number, warning: number) => {
-    if (value >= good) return 'text-primary border-primary';
-    if (value >= warning) return 'text-yellow-400 border-yellow-400';
-    return 'text-destructive border-destructive';
-  };
-
-  const getBatteryColor = (battery: number) => getStatusColor(battery, 50, 20);
-  const getSignalColor = (signal: number) => getStatusColor(signal, 80, 50);
-
   return (
-    <div className="space-y-4">
-      <Card className="bg-card border-border">
+    <div className="p-4 space-y-2">
+      {/* Header */}
+      <Card>
+        <CardHeader className="p-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm font-medium text-foreground flex items-center">
+              <span className="w-2 h-2 bg-primary rounded-full mr-2 animate-pulse"></span>
+              TELEMETRY CONTROLS
+            </CardTitle>
+            <div className="flex items-center space-x-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleRecording}
+                className="h-6 w-6 p-0"
+              >
+                {isRecording ? (
+                  <IconPlayerPause size={12} />
+                ) : (
+                  <IconPlayerPlay size={12} />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearHistory}
+                className="h-6 w-6 p-0"
+              >
+                <IconTrash size={12} />
+              </Button>
+            </div>
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {satellite.name} • {history.length} points
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* Power System */}
+      <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-            Current Position
+          <CardTitle className="text-xs font-medium text-foreground flex items-center">
+            <IconBattery size={14} className="mr-2" />
+            POWER SYSTEM
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Latitude</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.position?.lat, 4)}°
-            </Badge>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('battery').toFixed(1)}%
+              </div>
+              <div className="text-xs text-muted-foreground">Battery</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('battery')}
+              width={120}
+              height={30}
+              color={getSparklineColor('power', 'battery')}
+              lineWidth={1}
+            />
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Longitude</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.position?.lng, 4)}°
-            </Badge>
+          
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('solar').toFixed(0)}W
+              </div>
+              <div className="text-xs text-muted-foreground">Solar</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('solar')}
+              width={120}
+              height={30}
+              color={getSparklineColor('power', 'solar')}
+              lineWidth={1}
+            />
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Altitude</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed((satellite.position?.alt ?? 0) * EARTH_RADIUS_KM, 1)} km
-            </Badge>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Velocity</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed((satellite.velocity?.magnitude ?? 0) * 3.6, 2)} km/h
-            </Badge>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('voltage').toFixed(1)}V
+              </div>
+              <div className="text-xs text-muted-foreground">Voltage</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('voltage')}
+              width={120}
+              height={30}
+              color={getSparklineColor('power', 'voltage')}
+              lineWidth={1}
+            />
           </div>
         </CardContent>
       </Card>
 
-      {satellite.orbitalParameters && (
-        <>
-          <Card className="bg-card border-border">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-                TLE Data
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Epoch</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {new Date(satellite.orbitalParameters.epoch).toISOString().substring(0, 10)}
-                </Badge>
+      {/* Thermal System */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs font-medium text-foreground flex items-center">
+            <IconThermometer size={14} className="mr-2" />
+            THERMAL SYSTEM
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('coreTemp').toFixed(1)}°C
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">TLE Line 1</span>
-                <div className="text-xs font-mono text-foreground bg-muted px-2 py-1 rounded max-w-[200px] overflow-hidden text-ellipsis">
-                  {satellite.orbitalParameters.tle.split('\n')[1]}
+              <div className="text-xs text-muted-foreground">Core</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('coreTemp')}
+              width={120}
+              height={30}
+              color={getSparklineColor('thermal', 'coreTemp')}
+              lineWidth={1}
+            />
+          </div>
+          
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('solarTemp').toFixed(1)}°C
+              </div>
+              <div className="text-xs text-muted-foreground">Solar</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('solarTemp')}
+              width={120}
+              height={30}
+              color={getSparklineColor('thermal', 'solarTemp')}
+              lineWidth={1}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('batteryTemp').toFixed(1)}°C
+              </div>
+              <div className="text-xs text-muted-foreground">Battery</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('batteryTemp')}
+              width={120}
+              height={30}
+              color={getSparklineColor('thermal', 'batteryTemp')}
+              lineWidth={1}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Communications */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs font-medium text-foreground flex items-center">
+            <IconWifi size={14} className="mr-2" />
+            COMMUNICATIONS
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between">
+                          <div>
+                <div className="text-lg font-bold text-foreground">
+                  {getCurrentValue('signal').toFixed(0)}%
                 </div>
+                <div className="text-xs text-muted-foreground">Signal</div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">TLE Line 2</span>
-                <div className="text-xs font-mono text-foreground bg-muted px-2 py-1 rounded max-w-[200px] overflow-hidden text-ellipsis">
-                  {satellite.orbitalParameters.tle.split('\n')[2]}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-                Keplerian Elements
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Inclination</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.inclination, 4)}°
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">RAAN</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.rightAscension, 4)}°
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Eccentricity</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.eccentricity, 6)}
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Arg. of Perigee</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.argumentOfPerigee, 4)}°
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Mean Anomaly (Epoch)</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.meanAnomaly, 4)}°
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Mean Motion</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.meanMotion, 8)} rev/day
-                </Badge>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-                Orbital Characteristics
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Semi-Major Axis</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.semiMajorAxis, 1)} km
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Period</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.period, 1)} min
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Apogee (Apostasis)</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.apogee, 1)} km
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Perigee (Peristasis)</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.perigee, 1)} km
-                </Badge>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-                Current Anomaly Angles
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">True Anomaly</span>
-                <Badge variant="outline" className="border-primary text-primary font-mono">
-                  {safeFixed(satellite.orbitalParameters.trueAnomaly, 4)}°
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Eccentric Anomaly</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.eccentricAnomaly, 4)}°
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-mono text-xs">Mean Anomaly (Current)</span>
-                <Badge variant="outline" className="border-border text-foreground font-mono">
-                  {safeFixed(satellite.orbitalParameters.meanAnomalyCurrent, 4)}°
-                </Badge>
-              </div>
-            </CardContent>
-          </Card>
-        </>
-      )}
-
-      <Card className="bg-card border-border">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-            Attitude Control
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Roll</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.attitude?.roll)}°
-            </Badge>
+              <VisxSparkline
+                data={getDataArray('signal')}
+                width={120}
+                height={30}
+                color={getSparklineColor('comm', 'signal')}
+                lineWidth={1}
+              />
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Pitch</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.attitude?.pitch)}°
-            </Badge>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Yaw</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.attitude?.yaw)}°
-            </Badge>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Angular Rate</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.attitude?.rate, 3)}°/s
-            </Badge>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {(getCurrentValue('dataRate') / 1000).toFixed(1)}k
+              </div>
+              <div className="text-xs text-muted-foreground">Data Rate</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('dataRate')}
+              width={120}
+              height={30}
+              color={getSparklineColor('comm', 'dataRate')}
+              lineWidth={1}
+            />
           </div>
         </CardContent>
       </Card>
 
-      <Card className="bg-card border-border">
+      {/* Attitude Control */}
+      <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-            Power Systems
+          <CardTitle className="text-xs font-medium text-foreground flex items-center">
+            <IconActivity size={14} className="mr-2" />
+            ATTITUDE CONTROL
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Battery Level</span>
-            <Badge variant="outline" className={`font-mono ${getBatteryColor(satellite.telemetry?.power?.battery ?? 0)}`}>
-              {safeFixed(satellite.telemetry?.power?.battery, 1)}%
-            </Badge>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('roll').toFixed(1)}°
+              </div>
+              <div className="text-xs text-muted-foreground">Roll</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('roll')}
+              width={120}
+              height={30}
+              color={getSparklineColor('attitude', 'roll')}
+              lineWidth={1}
+            />
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Solar Array</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.power?.solar, 1)}W
-            </Badge>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('pitch').toFixed(1)}°
+              </div>
+              <div className="text-xs text-muted-foreground">Pitch</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('pitch')}
+              width={120}
+              height={30}
+              color={getSparklineColor('attitude', 'pitch')}
+              lineWidth={1}
+            />
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Bus Voltage</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.power?.voltage, 1)}V
-            </Badge>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Power Draw</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.power?.draw, 0)}W
-            </Badge>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('yaw').toFixed(1)}°
+              </div>
+              <div className="text-xs text-muted-foreground">Yaw</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('yaw')}
+              width={120}
+              height={30}
+              color={getSparklineColor('attitude', 'yaw')}
+              lineWidth={1}
+            />
           </div>
         </CardContent>
       </Card>
 
-      <Card className="bg-card border-border">
+      {/* Orbital Mechanics */}
+      <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-            Thermal
+          <CardTitle className="text-xs font-medium text-foreground flex items-center">
+            <IconRocket size={14} className="mr-2" />
+            ORBITAL MECHANICS
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Core Temp</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.thermal?.core, 1)}°C
-            </Badge>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {getCurrentValue('altitude').toFixed(0)}km
+              </div>
+              <div className="text-xs text-muted-foreground">Altitude</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('altitude')}
+              width={120}
+              height={30}
+              color={getSparklineColor('orbital', 'altitude')}
+              lineWidth={1}
+            />
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Solar Panels</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.thermal?.solar, 1)}°C
-            </Badge>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Battery</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.thermal?.battery, 1)}°C
-            </Badge>
-          </div>
-        </CardContent>
-      </Card>
 
-      <Card className="bg-card border-border">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-foreground font-mono text-xs uppercase tracking-wider">
-            Communications
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Signal Strength</span>
-            <Badge variant="outline" className={`font-mono ${getSignalColor(satellite.telemetry?.communications?.signal ?? 0)}`}>
-              {safeFixed(satellite.telemetry?.communications?.signal, 1)}%
-            </Badge>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Data Rate</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.communications?.dataRate, 0)} bps
-            </Badge>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground font-mono text-xs">Packet Loss</span>
-            <Badge variant="outline" className="border-border text-foreground font-mono">
-              {safeFixed(satellite.telemetry?.communications?.packetLoss, 2)}%
-            </Badge>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold text-foreground">
+                {(getCurrentValue('velocity') / 1000).toFixed(1)}km/s
+              </div>
+              <div className="text-xs text-muted-foreground">Velocity</div>
+            </div>
+            <VisxSparkline
+              data={getDataArray('velocity')}
+              width={120}
+              height={30}
+              color={getSparklineColor('orbital', 'velocity')}
+              lineWidth={1}
+            />
           </div>
         </CardContent>
       </Card>
     </div>
   );
-}; 
+};
+
+// Memoize component to prevent unnecessary re-renders
+export const TelemetryPanel = React.memo(TelemetryPanelComponent); 

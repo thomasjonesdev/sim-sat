@@ -6,9 +6,9 @@ import type {
   SunPosition 
 } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
-import { GlobeVisualization } from '../components/GlobeVisualization/GlobeVisualization';
-import { LiveTelemetryPanel } from '../components/LiveTelemetryPanel/LiveTelemetryPanel';
-import { OrbitalDataPanel } from '../components/OrbitalDataPanel/OrbitalDataPanel';
+import { GlobeVisualization } from '../../components/GlobeVisualization/GlobeVisualization';
+import { TelemetryPanel } from '../../components/TelemetryPanel/TelemetryPanel';
+import { OrbitalDataPanel } from '../../components/OrbitalDataPanel/OrbitalDataPanel';
 
 interface DashboardPageProps {
   socket: Socket | null;
@@ -42,7 +42,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     <div className="h-full grid grid-cols-[320px_1fr_320px] gap-0">
       {/* Left panel */}
       <div className="bg-main border-r border-border overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-border hover:scrollbar-thumb-border/80 h-[calc(100vh-50px)]">
-        <LiveTelemetryPanel 
+        <TelemetryPanel 
           satellite={selectedSatellite}
           failures={failures}
         />

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { Button } from '@/components/ui/button';
-import { VisxSparkline } from '../charts/VisxSparkline';
+import { VisxSparkline } from '../charts/Sparkline';
 import type { SatelliteData } from '@sim-sat/shared';
 import { EARTH_RADIUS_KM } from '@sim-sat/shared';
 import { 
@@ -38,7 +38,7 @@ interface LiveTelemetryPanelProps {
   failures: Set<string>;
 }
 
-export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellite, failures }) => {
+const LiveTelemetryPanelComponent: React.FC<LiveTelemetryPanelProps> = ({ satellite, failures }) => {
   const [history, setHistory] = useState<TelemetryHistory[]>([]);
   const [isRecording, setIsRecording] = useState(true);
   const [maxPoints] = useState(100);
@@ -52,7 +52,7 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
     const lastUpdate = historyRef.current[historyRef.current.length - 1];
     const currentTime = Date.now();
     
-    // Only update if at least 100ms has passed since last update
+    // Setting minimum update rate to 10ms
     if (lastUpdate && currentTime - lastUpdate.timestamp < 10) {
       return;
     }
@@ -497,4 +497,7 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
       </Card>
     </div>
   );
-}; 
+};
+
+// Memoize component to prevent unnecessary re-renders
+export const LiveTelemetryPanel = React.memo(LiveTelemetryPanelComponent); 

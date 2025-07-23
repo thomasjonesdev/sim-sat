@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import { useLocalStorage } from 'usehooks-ts';
 import type { 
@@ -11,9 +11,12 @@ import type {
   SunPosition,
   TLEManagementState,
 } from '@sim-sat/shared';
+import { LandingPage } from './app/landing';
 import { DEFAULT_CONFIG, SOCKET_EVENTS } from '@sim-sat/shared';
-import { AppLayout } from './components/AppLayout/AppLayout';
+import { AppLayout } from './components/layout/AppLayout';
 import { loadSatelliteDatabase, convertToTLEItems } from '@sim-sat/shared';
+import { PreferencesProvider, usePreferences } from './contexts/PreferencesContext';
+import { NotFoundPage } from './app/not-found';
 
 // Empty initial state - will be populated from database
 const EMPTY_TLE_STATE: TLEManagementState = {
@@ -23,13 +26,24 @@ const EMPTY_TLE_STATE: TLEManagementState = {
   version: 1
 };
 
-function App() {
+function AppContent() {
+  const { preferences, updatePreference } = usePreferences();
   const [socket, setSocket] = useState<Socket<ServerToClientEvents, ClientToServerEvents> | null>(null);
   const [satellites, setSatellites] = useState<Map<string, SatelliteData>>(new Map());
   const [orbitalPaths, setOrbitalPaths] = useState<OrbitalPath[]>([]);
-  const [config, setConfig] = useState<SimulationConfig>(DEFAULT_CONFIG);
-  // Local following state that's more resilient to backend resets
-  const [localFollowingState, setLocalFollowingState] = useState<boolean>(false);
+  
+  // Initialize config with user preferences
+  const [config, setConfig] = useState<SimulationConfig>(() => ({
+    ...DEFAULT_CONFIG,
+    selectedSatellite: preferences.selectedSatellite,
+    isFollowing: preferences.isFollowing,
+    timeScale: preferences.timeScale,
+    updateRate: preferences.updateRate,
+    showPaths: preferences.showPaths,
+    orbitalPathOrbits: preferences.orbitalPathOrbits,
+    orbitalPathResolution: preferences.orbitalPathResolution,
+  }));
+  
   const [failures, setFailures] = useState<Set<string>>(new Set());
   const [frequencyData, setFrequencyData] = useState({ actualFreq: 0, dataPoints: 0, simTime: '--' });
   const [isConnected, setIsConnected] = useState(false);
@@ -52,13 +66,36 @@ function App() {
     lastVersion: 0
   });
 
+  // Sync config with preferences when preferences change (avoiding infinite loops)
+  useEffect(() => {
+    setConfig(prev => ({
+      ...prev,
+      selectedSatellite: preferences.selectedSatellite,
+      isFollowing: preferences.isFollowing,
+      timeScale: preferences.timeScale,
+      updateRate: preferences.updateRate,
+      showPaths: preferences.showPaths,
+      orbitalPathOrbits: preferences.orbitalPathOrbits,
+      orbitalPathResolution: preferences.orbitalPathResolution,
+    }));
+  }, [
+    preferences.selectedSatellite,
+    preferences.isFollowing,
+    preferences.timeScale,
+    preferences.updateRate,
+    preferences.showPaths,
+    preferences.orbitalPathOrbits,
+    preferences.orbitalPathResolution,
+  ]);
+
   // Load satellite database on startup  
   useEffect(() => {
+    let isMounted = true;
     let isLoading = false; // Prevent multiple loads
     
     const initializeApp = async () => {
-      if (isLoading) {
-        console.log('🔄 Database already loading, skipping...');
+      if (isLoading || !isMounted) {
+        console.log('🔄 Database already loading or component unmounted, skipping...');
         return;
       }
       
@@ -124,15 +161,17 @@ function App() {
         
       } catch (error) {
         console.error('❌ Failed to load satellite database on startup:', error);
+      } finally {
+        isLoading = false;
       }
     };
 
     initializeApp();
+    
+    return () => {
+      isMounted = false;
+    };
   }, []); // Empty dependency - only run once on startup
-  
-  // Track when we manually set following mode to avoid backend overrides
-  const followingSetByUserRef = useRef<boolean>(false);
-  const lastFollowingChangeRef = useRef<number>(0);
 
   // Initialize socket connection
   useEffect(() => {
@@ -187,23 +226,17 @@ function App() {
     newSocket.on(SOCKET_EVENTS.SIMULATION_STATE, (state) => {
       // console.log('🔄 Received simulation state update:', state);
       if (state.config) {
-        // Only update following state from backend if user hasn't changed it recently
-        const timeSinceLastChange = Date.now() - lastFollowingChangeRef.current;
-        if (!followingSetByUserRef.current || timeSinceLastChange > 5000) {
-          setConfig(prevConfig => ({
-            ...prevConfig,
-            ...state.config,
-            isFollowing: state.config.isFollowing ?? prevConfig.isFollowing
-          }));
-          setLocalFollowingState(state.config.isFollowing ?? false);
-        } else {
-          // Keep user's following state but update other config
-          setConfig(prevConfig => ({
-            ...prevConfig,
-            ...state.config,
-            isFollowing: localFollowingState
-          }));
-        }
+        // Update config from backend, but preserve user preferences for UI state
+        setConfig(prevConfig => ({
+          ...prevConfig,
+          ...state.config,
+          // Keep user preferences for these UI-specific settings
+          selectedSatellite: preferences.selectedSatellite || state.config.selectedSatellite,
+          isFollowing: preferences.isFollowing,
+          showPaths: preferences.showPaths,
+          orbitalPathOrbits: preferences.orbitalPathOrbits,
+          orbitalPathResolution: preferences.orbitalPathResolution,
+        }));
       }
       
       if (state.failures) {
@@ -237,42 +270,42 @@ function App() {
   const handleConfigChange = (newConfig: Partial<SimulationConfig>) => {
     if (!socket) return;
 
-    if (newConfig.timeScale !== undefined) {
-      socket.emit('setTimeScale', newConfig.timeScale);
-    }
-    if (newConfig.updateRate !== undefined) {
-      socket.emit('setUpdateRate', newConfig.updateRate);
-    }
-    if (newConfig.isRunning !== undefined && newConfig.isRunning !== config.isRunning) {
-      socket.emit('toggleSimulation');
-    }
-    if (newConfig.selectedSatellite !== undefined && newConfig.selectedSatellite !== null) {
-      socket.emit('selectSatellite', newConfig.selectedSatellite);
+    // Update preferences first for persistence
+    if (newConfig.selectedSatellite !== undefined) {
+      updatePreference('selectedSatellite', newConfig.selectedSatellite);
+      if (newConfig.selectedSatellite) {
+        socket.emit('selectSatellite', newConfig.selectedSatellite);
+      }
     }
     if (newConfig.isFollowing !== undefined) {
       console.log('🎯 User toggled following mode:', newConfig.isFollowing);
-      
-      // Set flags to prevent backend override
-      followingSetByUserRef.current = true;
-      lastFollowingChangeRef.current = Date.now();
-      
-      // Update local state immediately for responsive UI
-      setLocalFollowingState(newConfig.isFollowing);
-      
-      // Also send to backend
+      updatePreference('isFollowing', newConfig.isFollowing);
       socket.emit('followSatellite', newConfig.isFollowing);
     }
     if (newConfig.showPaths !== undefined) {
-      // console.log('🔄 Toggling orbital paths:', newConfig.showPaths);
+      updatePreference('showPaths', newConfig.showPaths);
       socket.emit('toggleOrbitalPath', newConfig.showPaths);
     }
     if (newConfig.orbitalPathOrbits !== undefined) {
       console.log('🛰️ User changed orbital path orbits:', newConfig.orbitalPathOrbits);
+      updatePreference('orbitalPathOrbits', newConfig.orbitalPathOrbits);
       socket.emit('setOrbitalPathOrbits', newConfig.orbitalPathOrbits);
     }
     if (newConfig.orbitalPathResolution !== undefined) {
       console.log('🛰️ User changed orbital path resolution:', newConfig.orbitalPathResolution);
+      updatePreference('orbitalPathResolution', newConfig.orbitalPathResolution);
       socket.emit('setOrbitalPathResolution', newConfig.orbitalPathResolution);
+    }
+    if (newConfig.timeScale !== undefined) {
+      updatePreference('timeScale', newConfig.timeScale);
+      socket.emit('setTimeScale', newConfig.timeScale);
+    }
+    if (newConfig.updateRate !== undefined) {
+      updatePreference('updateRate', newConfig.updateRate);
+      socket.emit('setUpdateRate', newConfig.updateRate);
+    }
+    if (newConfig.isRunning !== undefined && newConfig.isRunning !== config.isRunning) {
+      socket.emit('toggleSimulation');
     }
   };
 
@@ -289,9 +322,8 @@ function App() {
   const handleReset = () => {
     if (socket) {
       socket.emit('resetSimulation');
-      // Reset local following state on simulation reset
-      setLocalFollowingState(false);
-      followingSetByUserRef.current = false;
+      // Reset following state preference on simulation reset
+      updatePreference('isFollowing', false);
     }
   };
 
@@ -349,42 +381,23 @@ function App() {
 
   if (!isConnected || !initialDataLoaded) {
     return (
-      <div className="fixed inset-0 bg-background flex flex-col items-center justify-center z-50">
-        <div className="flex flex-col items-center space-y-8 p-8">
-          <div className="text-6xl animate-pulse">🛰️</div>
-          
-          <div className="text-center space-y-2">
-            <h1 className="text-2xl font-mono font-bold text-primary">
-              SATELLITE CONTROL SYSTEM
-            </h1>
-            <p className="text-lg text-foreground font-mono">
-              {!isConnected ? 'ESTABLISHING CONNECTION...' : 'LOADING ORBITAL DATA...'}
-            </p>
-          </div>
-          
-          <div className="w-80 h-2 bg-muted rounded-full overflow-hidden border border-border">
-            <div 
-              className={`h-full bg-primary rounded-full transition-all duration-500 ${
-                isConnected ? 'w-3/4' : 'w-1/4'
-              }`}
-            />
-          </div>
-          
-          <div className="text-center text-sm font-mono text-muted-foreground">
-            <div className="flex items-center justify-center space-x-4">
-              <span>{satellites.size} SATELLITES</span>
-              <span>•</span>
-              <span>{orbitalPaths.length} ORBITAL PATHS</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <LandingPage 
+        isConnected={isConnected}
+        satellites={satellites}
+        orbitalPaths={orbitalPaths}
+      />
     );
   }
 
   return (
     <BrowserRouter>
-      <AppLayout
+      <Routes>
+        <Route path="*" element={<NotFoundPage 
+          isConnected={isConnected}
+          satellites={satellites}
+          orbitalPaths={orbitalPaths}
+        />} />
+        <Route path="/" element={<AppLayout
         socket={socket}
         satellites={satellites}
         orbitalPaths={orbitalPaths}
@@ -402,8 +415,19 @@ function App() {
         onRealTime={handleRealTime}
         onToggleSatelliteVisibility={handleToggleSatelliteVisibility}
         onTleStateChange={handleTleStateChange}
-      />
+      />} />
+      </Routes>
+      
     </BrowserRouter>
+  );
+}
+
+// Wrapper component that provides preferences context
+function App() {
+  return (
+    <PreferencesProvider>
+      <AppContent />
+    </PreferencesProvider>
   );
 }
 

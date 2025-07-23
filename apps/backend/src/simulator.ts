@@ -572,11 +572,21 @@ export class SatelliteSimulator {
   }
 
   public setTimeScale(scale: number): void {
+    // Validate input - must be positive and finite
+    if (typeof scale !== 'number' || !isFinite(scale) || scale <= 0) {
+      console.warn(`Invalid time scale value: ${scale}. Using current value: ${this.config.timeScale}`);
+      return;
+    }
     this.config.timeScale = scale;
     this.broadcastConfig();
   }
 
   public setUpdateRate(rate: number): void {
+    // Validate input - must be positive and finite
+    if (typeof rate !== 'number' || !isFinite(rate) || rate <= 0) {
+      console.warn(`Invalid update rate value: ${rate}. Using current value: ${this.config.updateRate}`);
+      return;
+    }
     this.config.updateRate = rate;
     this.restartUpdateLoop();
     this.broadcastConfig();

@@ -34,7 +34,7 @@ import {
 } from '@tabler/icons-react';
 import type { EnhancedTLEItem } from '@sim-sat/shared';
 
-interface SatelliteTableProps {
+interface SatelliteDatabaseProps {
   satellites: EnhancedTLEItem[];
   activeSatellites: Set<string>;
   onToggleActive: (id: string, active: boolean) => void;
@@ -129,7 +129,7 @@ const SatelliteRow = React.memo<{
 
 const columnHelper = createColumnHelper<EnhancedTLEItem>();
 
-export const SatelliteTable: React.FC<SatelliteTableProps> = ({
+export const SatelliteDatabase: React.FC<SatelliteDatabaseProps> = ({
   satellites,
   activeSatellites,
   onToggleActive,

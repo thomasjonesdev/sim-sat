@@ -18,7 +18,7 @@ import type {
   EnhancedTLEItem
 } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
-import { SatelliteTable } from '../components/SatelliteTable/SatelliteTable';
+import { SatelliteDatabase } from '../../components/SatelliteDatabase/SatelliteDatabase';
 
 
 interface TLEManagementPageProps {
@@ -473,7 +473,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
           </CardContent>
         </Card>
       ) : (
-        <SatelliteTable
+        <SatelliteDatabase
           satellites={tleState.items}
           activeSatellites={new Set(tleState.activeItems)}
           onToggleActive={(id: string, active: boolean) => {

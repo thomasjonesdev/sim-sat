@@ -37,15 +37,30 @@ function SatelliteModel(props: any) {
   }
 }, [scene]);
   
-  // Telemetry attitude motion
+  // Telemetry attitude motion (throttled to 20fps to reduce load)
+  const lastAttitudeUpdateRef = useRef<number>(0);
+  const lastAttitudeRef = useRef<{ roll: number; pitch: number; yaw: number } | null>(null);
+  
   useFrame(() => {
     if (modelRef.current && satellite?.telemetry?.attitude) {
       const { roll, pitch, yaw } = satellite.telemetry.attitude;
+      const now = Date.now();
       
-      // Degrees to radians conversion
-      modelRef.current.rotation.x = (pitch * Math.PI) / 180; // Pitch
-      modelRef.current.rotation.y = (yaw * Math.PI) / 180;   // Yaw
-      modelRef.current.rotation.z = (roll * Math.PI) / 180;  // Roll
+      // Check if attitude actually changed significantly and throttle updates
+      const hasSignificantChange = !lastAttitudeRef.current || 
+        Math.abs(roll - lastAttitudeRef.current.roll) > 1 ||
+        Math.abs(pitch - lastAttitudeRef.current.pitch) > 1 ||
+        Math.abs(yaw - lastAttitudeRef.current.yaw) > 1;
+      
+      if (hasSignificantChange && now - lastAttitudeUpdateRef.current >= 50) { // 20fps throttling
+        // Degrees to radians conversion
+        modelRef.current.rotation.x = (pitch * Math.PI) / 180; // Pitch
+        modelRef.current.rotation.y = (yaw * Math.PI) / 180;   // Yaw
+        modelRef.current.rotation.z = (roll * Math.PI) / 180;  // Roll
+        
+        lastAttitudeUpdateRef.current = now;
+        lastAttitudeRef.current = { roll, pitch, yaw };
+      }
     }
   });
 

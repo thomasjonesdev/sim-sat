@@ -3,6 +3,7 @@ import Globe, { GlobeMethods } from 'react-globe.gl';
 import * as THREE from 'three';
 import type { SatelliteData, SimulationConfig, OrbitalPath, SunPosition } from '@sim-sat/shared';
 import { ShaderMaterial, Vector2, TextureLoader } from 'three';
+import { useIsFollowing, useShowPaths } from '../../contexts/PreferencesContext';
 
 interface GlobeVisualizationProps {
   satellites: SatelliteData[];
@@ -12,13 +13,15 @@ interface GlobeVisualizationProps {
   sunPosition: SunPosition | null;
 }
 
-export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
+const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
   satellites,
   orbitalPaths,
   config,
   selectedSatellite,
   sunPosition
 }) => {
+  const [isFollowing] = useIsFollowing();
+  const [showPaths] = useShowPaths();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const userInteractingRef = useRef<boolean>(false);
   const lastUserInteractionRef = useRef<number>(0);
@@ -30,7 +33,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
   const [globeMaterial, setGlobeMaterial] = useState<THREE.ShaderMaterial | null>(null);
   
   // Update refs when props change - use refs to avoid recreating intervals
-  followingRef.current = config.isFollowing;
+  followingRef.current = isFollowing;
   selectedSatelliteRef.current = selectedSatellite;
 
   /**
@@ -252,7 +255,8 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update sun position in shader exactly like working example - this ensures day/night cycle updates
+  // Update sun position in shader with throttling for better performance
+  const lastSunUpdateRef = useRef<number>(0);
   useEffect(() => {
     if (globeMaterial) {
       // Debug: Log sun position data with full details
@@ -265,10 +269,13 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
         // Use the backend sun position - backend sends lng as longitude and lat as declination (which is correct)
         globeMaterial.uniforms.sunPosition.value.set(sunPosition.lng, sunPosition.lat);
         // console.log(`☀️ Sun position updated from backend: lng=${sunPosition.lng.toFixed(2)}°, lat=${sunPosition.lat.toFixed(2)}° (declination)`);
-        // console.log(`🔍 Additional sun data: declination=${sunPosition.declination.toFixed(2)}°, rightAscension=${sunPosition.rightAscension.toFixed(2)}°`);
         
-        // Force shader update to ensure day/night cycle responds to sun position changes
-        globeMaterial.needsUpdate = true;
+        // Throttle sun position shader updates (sun doesn't change that fast)
+        const now = Date.now();
+        if (now - lastSunUpdateRef.current >= 1000) { // Only update shader every second
+          globeMaterial.needsUpdate = true;
+          lastSunUpdateRef.current = now;
+        }
       } else {
         // Fallback: Use a test sun position that should definitely show day/night terminator
         const testSunLng = 0; // Greenwich longitude (noon)
@@ -276,25 +283,22 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
         globeMaterial.uniforms.sunPosition.value.set(testSunLng, testSunLat);
         // console.log(`☀️ Using fallback test sun position: lng=${testSunLng}°, lat=${testSunLat}° (should show clear day/night)`);
       }
-      
-      // Debug: Log the actual uniform values that the shader will receive
-      // const uniformValue = globeMaterial.uniforms.sunPosition.value;
-      // console.log(`🔍 Shader uniform sunPosition set to: (${uniformValue.x.toFixed(2)}, ${uniformValue.y.toFixed(2)})`);
     }
   }, [sunPosition, globeMaterial]);
 
-  // Handle globe rotation exactly like working example
+  // Handle globe rotation with throttled shader updates
+  const lastShaderUpdateRef = useRef<number>(0);
   const handleGlobeRotation = useCallback((coords: { lng: number; lat: number }) => {
     if (globeMaterial && coords) {
       globeMaterial.uniforms.globeRotation.value.set(coords.lng, coords.lat);
       // console.log(`🌍 Globe rotation updated: lng=${coords.lng.toFixed(1)}°, lat=${coords.lat.toFixed(1)}°`);
       
-      // Debug: Log the actual uniform values
-      // const uniformValue = globeMaterial.uniforms.globeRotation.value;
-      // console.log(`🔍 Shader uniform globeRotation set to: (${uniformValue.x}, ${uniformValue.y})`);
-      
-      // Force shader update to ensure changes are reflected
-      globeMaterial.needsUpdate = true;
+      // Throttle shader updates to ~20fps to reduce GPU load
+      const now = Date.now();
+      if (now - lastShaderUpdateRef.current >= 50) {
+        globeMaterial.needsUpdate = true;
+        lastShaderUpdateRef.current = now;
+      }
     } else {
       // console.log('⚠️ Globe rotation update skipped:', { 
       //   hasMaterial: !!globeMaterial, 
@@ -327,7 +331,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
 
   // Transform orbital paths from backend (these are complete orbits calculated with TLE data)
   const pathData = useMemo(() => {
-    if (!config.showPaths) return [];
+    if (!showPaths) return [];
     
     return orbitalPaths
       .filter(path => {
@@ -349,7 +353,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
         })),
         color: path.color || '#ffffff'
       }));
-  }, [orbitalPaths, config.showPaths, satellites]);
+  }, [orbitalPaths, showPaths, satellites]);
 
   // Initialize globe and orbit controls
   useEffect(() => {
@@ -378,6 +382,10 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
             // console.log('🎮 User interaction started - pausing follow mode');
             userInteractingRef.current = true;
             lastUserInteractionRef.current = Date.now();
+            // Start the interaction timeout check
+            if (scheduleInteractionCheckRef.current) {
+              scheduleInteractionCheckRef.current();
+            }
           };
           
           const onControlsEnd = () => {
@@ -408,17 +416,30 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     }
   }, [isGlobeReady]); // Remove globeRef.current from dependencies since it's not stable
 
-  // Handle user interaction timeout - resumes following after inactivity
+  // Handle user interaction timeout - resumes following after inactivity (optimized)
+  const scheduleInteractionCheckRef = useRef<() => void>();
   useEffect(() => {
-    const checkUserInteraction = setInterval(() => {
-      if (userInteractingRef.current && 
-          Date.now() - lastUserInteractionRef.current >= 3000) {
-        // console.log('🎮 Resuming follow mode after inactivity');
-        userInteractingRef.current = false;
+    // Only run timeout check if user is actually interacting
+    let timeoutId: NodeJS.Timeout;
+    
+    const scheduleCheck = () => {
+      if (userInteractingRef.current) {
+        timeoutId = setTimeout(() => {
+          if (Date.now() - lastUserInteractionRef.current >= 3000) {
+            // console.log('🎮 Resuming follow mode after inactivity');
+            userInteractingRef.current = false;
+          } else {
+            scheduleCheck(); // Reschedule if still within timeout period
+          }
+        }, 3000);
       }
-    }, 1000);
+    };
+    
+    scheduleInteractionCheckRef.current = scheduleCheck;
 
-    return () => clearInterval(checkUserInteraction);
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
   }, []);
 
   // Enhanced follow mode using globe's built-in camera positioning
@@ -462,43 +483,38 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     }
   }, [isGlobeReady]);
 
-  // Set up follow mode with smooth updates
+  // Set up follow mode with optimized updates (single animation loop)
   useEffect(() => {
     if (!isGlobeReady) return;
     
-    let followInterval: NodeJS.Timeout;
+    let animationId: number;
     
-    if (config.isFollowing && selectedSatellite) {
+    if (isFollowing && selectedSatellite) {
       // console.log(`🎯 Starting follow mode for ${selectedSatellite.name}`);
       
-      // Use requestAnimationFrame for smoother updates
+      // Use only requestAnimationFrame for smooth 60fps updates
       const updateFollow = () => {
         updateFollowMode();
         if (followingRef.current && selectedSatelliteRef.current) {
-          requestAnimationFrame(updateFollow);
+          animationId = requestAnimationFrame(updateFollow);
         }
       };
       
-      // Start the animation loop immediately
-      requestAnimationFrame(updateFollow);
+      // Start the animation loop
+      animationId = requestAnimationFrame(updateFollow);
       
-      // Fallback interval for cases where requestAnimationFrame might not work
-      followInterval = setInterval(() => {
-        updateFollowMode();
-      }, 50);
-      
-    } else if (!config.isFollowing) {
+    } else if (!isFollowing) {
       // console.log('🎯 Follow mode disabled');
     }
 
     return () => {
-      if (followInterval) {
-        clearInterval(followInterval);
+      if (animationId) {
+        cancelAnimationFrame(animationId);
       }
     };
-  }, [config.isFollowing, selectedSatellite, updateFollowMode, isGlobeReady]);
+  }, [isFollowing, selectedSatellite, updateFollowMode, isGlobeReady]);
 
-  // Custom satellite rendering function
+  // Custom satellite rendering function with optimized glow
   const objectThreeObject = useCallback((d: any) => {
     const isSelected = d.isSelected;
     const geometry = new THREE.SphereGeometry(isSelected ? 2.5 : 1.2);
@@ -510,7 +526,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
     });
     const mesh = new THREE.Mesh(geometry, material);
     
-    // Add pulsing glow effect for selected satellite
+    // Add pulsing glow effect for selected satellite (throttled)
     if (isSelected) {
       const glowGeometry = new THREE.SphereGeometry(4.0);
       const glowMaterial = new THREE.MeshBasicMaterial({
@@ -520,12 +536,17 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       });
       const glowMesh = new THREE.Mesh(glowGeometry, glowMaterial);
       
-      // Add pulsing animation
+      // Throttled pulsing animation (30fps instead of 60fps)
       const startTime = Date.now();
+      let lastAnimationTime = 0;
       const animate = () => {
-        const elapsed = Date.now() - startTime;
-        const pulse = Math.sin(elapsed * 0.005) * 0.5 + 0.5;
-        glowMaterial.opacity = 0.1 + pulse * 0.3;
+        const now = Date.now();
+        if (now - lastAnimationTime >= 33) { // ~30fps throttling
+          const elapsed = now - startTime;
+          const pulse = Math.sin(elapsed * 0.005) * 0.5 + 0.5;
+          glowMaterial.opacity = 0.1 + pulse * 0.3;
+          lastAnimationTime = now;
+        }
         if (glowMesh.parent) {
           requestAnimationFrame(animate);
         }
@@ -544,7 +565,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
   // Debugging info (now commented out)
   // console.log('🌍 Globe rendering - Satellites:', satelliteObjectsMemo.length, 'Dynamic Orbital Paths:', pathData.length);
   // console.log('📊 Following status:', {
-  //   isFollowing: config.isFollowing,
+  //   isFollowing: isFollowing,
   //   selectedSatellite: selectedSatellite?.name,
   //   userInteracting: userInteractingRef.current,
   //   globeReady: isGlobeReady
@@ -667,4 +688,7 @@ export const GlobeVisualization: React.FC<GlobeVisualizationProps> = ({
       }}
     />
   );
-}; 
+};
+
+// Memoize component to prevent unnecessary re-renders
+export const GlobeVisualization = React.memo(GlobeVisualizationComponent); 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,6 +12,7 @@ import {
   IconSatellite, 
   IconDatabase
 } from '@tabler/icons-react';
+import { useSidebarCollapsed } from '../../../contexts/PreferencesContext';
 
 interface SidebarItem {
   title: string;
@@ -51,9 +52,13 @@ const sidebarItems: SidebarItem[] = [
   }
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
-  const [isCollapsed, setIsCollapsed] = useState(true);
+const SidebarComponent: React.FC<SidebarProps> = ({ className }) => {
+  const [isCollapsed, setSidebarCollapsed] = useSidebarCollapsed();
   const location = useLocation();
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed(!isCollapsed);
+  };
 
   return (
     <Card className={cn(
@@ -79,7 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setIsCollapsed(!isCollapsed)}
+              onClick={toggleSidebar}
               className="h-8 w-8 hover:bg-accent"
             >
               {isCollapsed ? (
@@ -139,4 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
       </CardContent>
     </Card>
   );
-}; 
+};
+
+// Memoize component to prevent unnecessary re-renders
+export const Sidebar = React.memo(SidebarComponent); 
