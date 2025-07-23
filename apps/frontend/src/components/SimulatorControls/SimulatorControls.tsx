@@ -61,12 +61,13 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
   if (compact) {
     return (
       <div className="flex items-center space-x-2">
+        
         {/* Play/Pause */}
         <Button 
           variant={config.isRunning ? "default" : "secondary"}
           size="sm"
           onClick={toggleSimulation}
-          className="font-mono bg-main-accent hover:bg-main-accent/90 text-black border-main-accent"
+          className="font-mono bg-secondary-accent hover:bg-secondary-accent/90 text-black border-secondary-accent"
         >
           {config.isRunning ? <IconPlayerPause size={14} /> : <IconPlayerPlay size={14} />}
         </Button>
@@ -229,9 +230,9 @@ export const SimulatorControls: React.FC<SimulatorControlsProps> = ({
         </CardHeader>
         <CardContent className="space-y-2">
           <Button 
-            variant={config.isRunning ? "default" : "secondary"}
+            // variant={config.isRunning ? "default" : "secondary"}
             onClick={toggleSimulation}
-            className="w-full justify-start font-mono bg-main-accent hover:bg-main-accent/90 text-black border-main-accent"
+            className="w-full justify-start font-mono bg-secondary-accent hover:bg-secondary-accent/90 text-black border-secondary-accent"
           >
             {config.isRunning ? <IconPlayerPause size={16} className="mr-2" /> : <IconPlayerPlay size={16} className="mr-2" />}
             {config.isRunning ? 'PAUSE' : 'PLAY'}

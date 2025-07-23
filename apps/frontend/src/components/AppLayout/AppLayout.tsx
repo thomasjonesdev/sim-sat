@@ -27,12 +27,13 @@ interface AppLayoutProps {
   frequencyData: { actualFreq: number; dataPoints: number; simTime: string };
   isConnected: boolean;
   tleState: TLEManagementState;
+  hasLoadedFullDatabase: boolean;
   onConfigChange: (config: Partial<SimulationConfig>) => void;
   onFailureToggle: (type: string) => void;
   onReset: () => void;
   onRealTime: () => void;
   onToggleSatelliteVisibility: (name: string, visible: boolean) => void;
-  onTleStateChange: (state: TLEManagementState) => void;
+  onTleStateChange: (state: TLEManagementState, isFullDatabaseLoad?: boolean) => void;
 }
 
 export const AppLayout: React.FC<AppLayoutProps> = ({
@@ -46,6 +47,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   frequencyData,
   isConnected,
   tleState,
+  hasLoadedFullDatabase,
   onConfigChange,
   onFailureToggle,
   onReset,
@@ -61,7 +63,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       <div className="bg-main border-b border-border flex items-center justify-between px-2">
         {/* Left side - Simulation Time */}
         <div className="flex items-center space-x-2">
-          <div className="flex items-center px-4 py-2 rounded-md text-xs font-medium border bg-sparkline/10 border-sparkline/30 text-sparkline">
+          <div className="flex items-center px-4 py-2 rounded-md text-xs font-medium border">
             <span className="font-mono">SIM TIME: {frequencyData.simTime}</span>
           </div>
         <SimulatorControls 
@@ -128,12 +130,13 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             <Route 
               path="/tle-management" 
               element={
-                <TLEManagementPage
-                  socket={socket}
-                  isConnected={isConnected}
-                  tleState={tleState}
-                  onTleStateChange={onTleStateChange}
-                />
+                            <TLEManagementPage 
+              socket={socket}
+              isConnected={isConnected}
+              tleState={tleState}
+              hasLoadedFullDatabase={hasLoadedFullDatabase}
+              onTleStateChange={onTleStateChange}
+            />
               } 
             />
             <Route 

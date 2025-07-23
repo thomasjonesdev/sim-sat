@@ -48,8 +48,17 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
   useEffect(() => {
     if (!satellite || !isRecording) return;
 
+    // Throttle updates to prevent excessive re-renders
+    const lastUpdate = historyRef.current[historyRef.current.length - 1];
+    const currentTime = Date.now();
+    
+    // Only update if at least 100ms has passed since last update
+    if (lastUpdate && currentTime - lastUpdate.timestamp < 10) {
+      return;
+    }
+
     const newDataPoint: TelemetryHistory = {
-      timestamp: Date.now(),
+      timestamp: currentTime,
       battery: satellite.telemetry?.power?.battery ?? 0,
       solar: satellite.telemetry?.power?.solar ?? 0,
       voltage: satellite.telemetry?.power?.voltage ?? 0,
@@ -65,6 +74,20 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
       velocity: satellite.velocity?.magnitude ?? 0
     };
 
+    // Only update if the data has actually changed significantly
+    if (lastUpdate) {
+      const hasSignificantChange = Math.abs(newDataPoint.battery - lastUpdate.battery) > 0.1 ||
+        Math.abs(newDataPoint.solar - lastUpdate.solar) > 1 ||
+        Math.abs(newDataPoint.voltage - lastUpdate.voltage) > 0.1 ||
+        Math.abs(newDataPoint.coreTemp - lastUpdate.coreTemp) > 0.1 ||
+        Math.abs(newDataPoint.signal - lastUpdate.signal) > 1 ||
+        Math.abs(newDataPoint.altitude - lastUpdate.altitude) > 1;
+      
+      if (!hasSignificantChange) {
+        return;
+      }
+    }
+
     setHistory(prev => {
       const newHistory = [...prev, newDataPoint];
       if (newHistory.length > maxPoints) {
@@ -73,7 +96,7 @@ export const LiveTelemetryPanel: React.FC<LiveTelemetryPanelProps> = ({ satellit
       historyRef.current = newHistory;
       return newHistory;
     });
-  }, [satellite, isRecording, maxPoints]);
+  }, [satellite?.name, satellite?.telemetry, satellite?.position, satellite?.velocity, isRecording, maxPoints]);
 
   const toggleRecording = () => {
     setIsRecording(!isRecording);

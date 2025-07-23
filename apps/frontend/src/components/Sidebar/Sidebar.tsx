@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { 
   IconChevronLeft, 
   IconChevronRight, 
-  IconHome, 
+  IconPlanet, 
   IconChartLine, 
   IconSatellite, 
   IconDatabase
@@ -28,7 +28,7 @@ const sidebarItems: SidebarItem[] = [
   {
     title: 'Dashboard',
     path: '/',
-    icon: IconHome,
+    icon: IconPlanet,
     description: 'Overview and controls'
   },
   {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import { useLocalStorage } from 'usehooks-ts';
@@ -13,76 +13,12 @@ import type {
 } from '@sim-sat/shared';
 import { DEFAULT_CONFIG, SOCKET_EVENTS } from '@sim-sat/shared';
 import { AppLayout } from './components/AppLayout/AppLayout';
+import { loadSatelliteDatabase, convertToTLEItems } from '@sim-sat/shared';
 
-// Default TLE state (moved from TLEManagementPage)
-const DEFAULT_TLE_STATE: TLEManagementState = {
-  items: [
-    {
-      id: 'iss-zarya',
-      name: 'ISS (ZARYA)',
-      tle: `ISS (ZARYA)
-1 25544U 98067A   25178.70653524  .00007302  00000-0  13451-3 0  9994
-2 25544  51.6350 254.9416 0002220 300.1430  59.9339 15.50274787516792`,
-      color: '#ff4757',
-      noradId: 25544,
-      epoch: new Date('2025-06-27').getTime(),
-      isActive: true,
-      isDefault: true,
-      lastUpdated: Date.now(),
-      source: 'default',
-      category: 'stations',
-      description: 'International Space Station'
-    },
-    {
-      id: 'noaa-18',
-      name: 'NOAA-18',
-      tle: `NOAA 18
-1 28654U 05018A   24180.83416667  .00000456  00000-0  26969-4 0  9992
-2 28654  99.0983  71.0515 0013718 149.8084 210.4300 14.12345678900001`,
-      color: '#0097e6',
-      noradId: 28654,
-      epoch: new Date('2024-06-28').getTime(),
-      isActive: true,
-      isDefault: true,
-      lastUpdated: Date.now(),
-      source: 'default',
-      category: 'weather',
-      description: 'Weather satellite'
-    },
-    {
-      id: 'starlink-1007',
-      name: 'STARLINK-1007',
-      tle: `STARLINK-1007
-1 44713U 19074A   24180.25000000  .00002182  00000-0  15234-3 0  9997
-2 44713  53.0534 245.7568 0001234  94.8340 265.1124 15.08764321000000`,
-      color: '#2ed573',
-      noradId: 44713,
-      epoch: new Date('2024-06-28').getTime(),
-      isActive: false,
-      isDefault: true,
-      lastUpdated: Date.now(),
-      source: 'default',
-      category: 'starlink',
-      description: 'Starlink constellation satellite'
-    },
-    {
-      id: 'cosmos-2543',
-      name: 'COSMOS-2543',
-      tle: `COSMOS 2543
-1 44299U 19038A   24180.12345678  .00000009  00000-0  10000-3 0  9996
-2 44299  64.8200 123.4567 0123456  78.9012 281.2345 14.19697694123456`,
-      color: '#ffa502',
-      noradId: 44299,
-      epoch: new Date('2024-06-28').getTime(),
-      isActive: true,
-      isDefault: true,
-      lastUpdated: Date.now(),
-      source: 'default',
-      category: 'navigation',
-      description: 'GLONASS navigation satellite'
-    }
-  ],
-  activeItems: ['iss-zarya', 'noaa-18', 'cosmos-2543'],
+// Empty initial state - will be populated from database
+const EMPTY_TLE_STATE: TLEManagementState = {
+  items: [],
+  activeItems: [],
   lastSync: Date.now(),
   version: 1
 };
@@ -100,11 +36,99 @@ function App() {
   const [initialDataLoaded, setInitialDataLoaded] = useState(false);
   const [sunPosition, setSunPosition] = useState<SunPosition | null>(null);
   
-  // TLE Management state (moved from TLEManagementPage)
-  const [tleState, setTleState] = useLocalStorage<TLEManagementState>(
-    'sim-sat-tle-management',
-    DEFAULT_TLE_STATE
-  );
+  // TLE Management state - use regular state to avoid localStorage quota issues
+  // Start empty, will be populated from database
+  const [tleState, setTleState] = useState<TLEManagementState>(EMPTY_TLE_STATE);
+  const [hasLoadedFullDatabase, setHasLoadedFullDatabase] = useState(false);
+  
+  // Store only user preferences in localStorage (much smaller)
+  const [userTlePreferences, setUserTlePreferences] = useLocalStorage<{
+    customTles: any[];
+    activeCustomIds: string[]; // Now stores ALL active satellite IDs
+    lastVersion: number;
+  }>('sim-sat-user-preferences', {
+    customTles: [],
+    activeCustomIds: [],
+    lastVersion: 0
+  });
+
+  // Load satellite database on startup  
+  useEffect(() => {
+    let isLoading = false; // Prevent multiple loads
+    
+    const initializeApp = async () => {
+      if (isLoading) {
+        console.log('🔄 Database already loading, skipping...');
+        return;
+      }
+      
+      isLoading = true;
+      
+      try {
+        localStorage.removeItem('sim-sat-tle-management');
+        console.log('🧹 Cleaned up old localStorage key to prevent quota issues');
+      } catch (error) {
+        console.log('ℹ️ Old localStorage key already clean');
+      }
+
+      console.log(`📋 User preferences available: ${userTlePreferences.customTles.length} custom TLEs, ${userTlePreferences.activeCustomIds.length} active satellites`);
+
+      // Load satellite database immediately on app startup
+      try {
+        console.log('🔄 Loading satellite database on app startup...');
+        const database = await loadSatelliteDatabase();
+        const satellites = convertToTLEItems(database.satellites);
+        
+        // Default active satellites for first-time users
+        const defaultActiveSatellites = new Set(['ISS (ZARYA)', 'NOAA-18', 'COSMOS-2543']);
+        
+        // Use saved active satellites if available, otherwise use defaults
+        const savedActiveSatellites = new Set(userTlePreferences.activeCustomIds);
+        console.log(`🔍 Saved active satellites:`, Array.from(savedActiveSatellites));
+        console.log(`🔍 Default active satellites:`, Array.from(defaultActiveSatellites));
+        
+        // Check which satellites actually match the default names
+        const matchingSatellites = satellites.filter(sat => defaultActiveSatellites.has(sat.name));
+        console.log(`🔍 Found ${matchingSatellites.length} matching default satellites:`, matchingSatellites.map(s => s.name));
+        
+        const enhancedItems = satellites.map(sat => {
+          const isActive = savedActiveSatellites.size > 0 
+            ? savedActiveSatellites.has(sat.id)
+            : defaultActiveSatellites.has(sat.name);
+          
+          return {
+            ...sat,
+            isActive,
+            source: 'celestrak' as const,
+            isDefault: false
+          };
+        });
+        
+        const activeItems = enhancedItems
+          .filter(sat => sat.isActive)
+          .map(sat => sat.id);
+        
+        console.log(`📊 Loaded ${enhancedItems.length} satellites with ${activeItems.length} active`);
+        
+        // Set the TLE state with the full database
+        setTleState({
+          items: enhancedItems,
+          activeItems,
+          lastSync: Date.now(),
+          version: 1
+        });
+        
+        setHasLoadedFullDatabase(true);
+        setInitialDataLoaded(true); // Mark initial data as loaded so app can proceed
+        console.log('✅ Satellite database loaded successfully on app startup');
+        
+      } catch (error) {
+        console.error('❌ Failed to load satellite database on startup:', error);
+      }
+    };
+
+    initializeApp();
+  }, []); // Empty dependency - only run once on startup
   
   // Track when we manually set following mode to avoid backend overrides
   const followingSetByUserRef = useRef<boolean>(false);
@@ -141,11 +165,14 @@ function App() {
         // console.log('☀️ Sun position updated:', data.sunPosition);
       }
       
-      // Mark initial data as loaded when we receive satellites
-      if (!initialDataLoaded && data.satellites.length > 0) {
-        // console.log('✅ Initial satellite data loaded, enabling globe rendering');
-        setInitialDataLoaded(true);
-      }
+      // Mark initial data as loaded when we receive satellites (if not already loaded from database)
+      setInitialDataLoaded(prev => {
+        if (!prev && data.satellites.length > 0) {
+          console.log('✅ Initial satellite telemetry data loaded from backend');
+          return true;
+        }
+        return prev;
+      });
     });
 
     newSocket.on(SOCKET_EVENTS.ORBITAL_PATHS_UPDATE, (data) => {
@@ -193,14 +220,19 @@ function App() {
     return () => {
       newSocket.close();
     };
-  }, [initialDataLoaded, localFollowingState]);
+  }, []); // Remove dependencies that were causing the infinite loop
 
-  // Sync active TLEs with backend when state changes
+  // Debounced backend sync to prevent rapid fire requests
   useEffect(() => {
-    if (socket && isConnected) {
+    if (!socket || !isConnected) return;
+    
+    const syncTimeout = setTimeout(() => {
+      console.log(`🔄 Syncing ${tleState.activeItems.length} active TLEs with backend`);
       socket.emit('syncActiveTLEs', tleState.activeItems);
-    }
-  }, [socket, isConnected, tleState.activeItems]); // Add dependencies for useEffect
+    }, 500); // 500ms debounce
+    
+    return () => clearTimeout(syncTimeout);
+  }, [socket, isConnected, tleState.activeItems]);
 
   const handleConfigChange = (newConfig: Partial<SimulationConfig>) => {
     if (!socket) return;
@@ -276,6 +308,43 @@ function App() {
     socket.emit('toggleSatelliteVisibility', name, visible);
   };
 
+  const handleTleStateChange = useCallback((newState: TLEManagementState, isFullDatabaseLoad = false) => {
+    console.log(`🔄 TLE State Change: ${newState.items.length} satellites, ${newState.activeItems.length} active, isFullDB: ${isFullDatabaseLoad}`);
+    
+    setTleState(prevState => {
+      console.log(`🔍 Previous state: ${prevState.items.length} satellites, ${prevState.activeItems.length} active`);
+      return newState;
+    });
+    
+    // Mark that we've loaded the full database if this is a full load
+    if (isFullDatabaseLoad && newState.items.length > 1000) {
+      setHasLoadedFullDatabase(true);
+      console.log(`🔒 Marked full database as loaded (${newState.items.length} satellites)`);
+    }
+    
+    // Save user preferences: custom TLEs and ALL active satellite IDs
+    const customTles = newState.items.filter(item => item.source === 'manual');
+    
+    // Save ALL active satellite IDs, not just custom ones
+    const allActiveIds = newState.activeItems;
+    
+    // Always save if there are active satellites or custom TLEs
+    const shouldSave = allActiveIds.length > 0 || customTles.length > 0;
+    
+    if (shouldSave) {
+      try {
+        setUserTlePreferences(() => ({
+          customTles,
+          activeCustomIds: allActiveIds, // Save ALL active IDs
+          lastVersion: newState.version
+        }));
+        console.log(`💾 Saved ${customTles.length} custom TLEs and ${allActiveIds.length} active satellites to localStorage`);
+      } catch (error) {
+        console.error('❌ Failed to save user preferences:', error);
+      }
+    }
+  }, []); // Remove all dependencies to prevent stale closures
+
   const selectedSatellite = config.selectedSatellite ? satellites.get(config.selectedSatellite) || null : null;
 
   if (!isConnected || !initialDataLoaded) {
@@ -326,12 +395,13 @@ function App() {
         frequencyData={frequencyData}
         isConnected={isConnected}
         tleState={tleState}
+        hasLoadedFullDatabase={hasLoadedFullDatabase}
         onConfigChange={handleConfigChange}
         onFailureToggle={handleFailureToggle}
         onReset={handleReset}
         onRealTime={handleRealTime}
         onToggleSatelliteVisibility={handleToggleSatelliteVisibility}
-        onTleStateChange={setTleState}
+        onTleStateChange={handleTleStateChange}
       />
     </BrowserRouter>
   );

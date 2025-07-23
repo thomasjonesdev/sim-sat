@@ -54,6 +54,7 @@ module.exports = {
         },
         // Custom aesthetic colors with direct hex values
         'main-accent': '#abfd10',     // Special action buttons
+        "secondary-accent": "#ff5519", // Secondary action buttons
         'sparkline': '#a4d4a2',      // Sparklines and data viz
         'text-active': '#b4dde7',    // Active text states
         'bg-main': '#0c0c0c',        // Main background

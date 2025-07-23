@@ -11,7 +11,7 @@ import {
   SimulationState,
   SunPosition
 } from '@sim-sat/shared';
-import { TLE_DATA, DEFAULT_CONFIG, EARTH_RADIUS_KM, SOCKET_EVENTS } from '@sim-sat/shared';
+import { TLE_DATA, DEFAULT_CONFIG, EARTH_RADIUS_KM, SOCKET_EVENTS, loadSatelliteDatabase, convertToTLEItems } from '@sim-sat/shared';
 import { 
   getLatLngObj, 
   getSatelliteInfo,
@@ -39,15 +39,58 @@ export class SatelliteSimulator {
   private tleUpdater = new TLEUpdater();
 
   constructor(private io: Server<ClientToServerEvents, ServerToClientEvents>) {
-    this.initializeTLEManagement();
-    this.initializeFleet();
-    // Sync satellites with TLE items after initialization
-    this.syncSatellitesWithTLEItems();
+    this.initializeAsync();
   }
-
-  private initializeFleet(): void {
-    console.log('🛰️ Initializing satellite fleet...');
+  
+  private async initializeAsync(): Promise<void> {
+    try {
+      await this.initializeTLEManagement();
+      this.initializeFleet();
+      // Sync satellites with TLE items after initialization
+      this.syncSatellitesWithTLEItems();
+      
+      // Start TLE updates in background (don't block initialization)
+      this.startBackgroundTLEUpdates();
+      
+    } catch (error) {
+      console.error('❌ Failed to initialize simulator:', error);
+      
+      // Fallback to basic initialization with default TLE_DATA
+      console.log('🔄 Falling back to default satellite initialization...');
+      this.initializeFallbackFleet();
+    }
+  }
+  
+  private initializeFallbackFleet(): void {
+    console.log('🛰️ Initializing fallback satellite fleet...');
+    this.satellites.clear();
+    this.orbitalPaths.clear();
+    this.tleItems.clear();
+    this.activeTLEItems.clear();
+    
+    // Use hardcoded TLE_DATA as fallback
     for (const [name, data] of Object.entries(TLE_DATA) as [string, any][]) {
+      const id = this.generateId(name);
+      const epoch = this.extractEpochFromTLE(data.tle);
+      
+      const tleItem = {
+        id,
+        name,
+        tle: data.tle,
+        color: data.color,
+        noradId: this.extractNoradIdFromTLE(data.tle),
+        epoch,
+        isActive: true,
+        isDefault: true,
+        lastUpdated: Date.now(),
+        source: 'default',
+        category: this.getCategoryFromName(name),
+        description: this.getDescriptionFromName(name)
+      };
+      
+      this.tleItems.set(id, tleItem);
+      this.activeTLEItems.add(id);
+      
       const satellite: SatelliteData = {
         name,
         satrec: null,
@@ -61,11 +104,57 @@ export class SatelliteSimulator {
       };
       
       this.satellites.set(name, satellite);
-      
-      // Initialize with empty orbital path (will be calculated dynamically)
       this.orbitalPaths.set(name, []);
     }
-    console.log(`🚀 Fleet initialized: ${this.satellites.size} satellites with dynamic orbital paths`);
+    console.log(`🚀 Fallback fleet initialized: ${this.satellites.size} satellites`);
+  }
+  
+  private startBackgroundTLEUpdates(): void {
+    // Run TLE updates in background without blocking
+    setTimeout(async () => {
+      try {
+        console.log('🔄 Starting background TLE updates...');
+        const success = await this.tleUpdater.updateAllTLEs();
+        if (success) {
+          console.log('✅ Background TLE updates completed successfully');
+        } else {
+          console.log('⚠️ Some background TLE updates failed (this is normal)');
+        }
+      } catch (error) {
+        console.log('⚠️ Background TLE updates failed (this is normal):', error);
+      }
+    }, 5000); // Wait 5 seconds after initialization
+  }
+
+  private initializeFleet(): void {
+    console.log('🛰️ Initializing satellite fleet from loaded TLE database...');
+    
+    // Clear existing satellites
+    this.satellites.clear();
+    this.orbitalPaths.clear();
+    
+    // Initialize satellites from loaded TLE items (not hardcoded TLE_DATA)
+    for (const [id, tleItem] of this.tleItems.entries()) {
+      if (tleItem.isActive) {
+        const satellite: SatelliteData = {
+          name: tleItem.name,
+          satrec: null,
+          color: tleItem.color,
+          position: { lat: 0, lng: 0, alt: 0 },
+          velocity: { x: 0, y: 0, z: 0, magnitude: 0 },
+          telemetry: this.generateInitialTelemetry(),
+          orbitalParameters: this.getOrbitalParameters(tleItem.name),
+          active: true,
+          visible: true
+        };
+        
+        this.satellites.set(tleItem.name, satellite);
+        
+        // Initialize with empty orbital path (will be calculated dynamically)
+        this.orbitalPaths.set(tleItem.name, []);
+      }
+    }
+    console.log(`🚀 Fleet initialized: ${this.satellites.size} active satellites from ${this.tleItems.size} total satellites with dynamic orbital paths`);
   }
 
   private calculateDynamicOrbitalPath(satelliteName: string, tle: string, currentTime: Date): [number, number, number][] {
@@ -608,29 +697,73 @@ export class SatelliteSimulator {
   private tleItems: Map<string, any> = new Map();
   private activeTLEItems: Set<string> = new Set();
 
-  private initializeTLEManagement(): void {
-    // Initialize with default TLE data
-    for (const [name, data] of Object.entries(TLE_DATA) as [string, any][]) {
-      const id = this.generateId(name);
-      const epoch = this.extractEpochFromTLE(data.tle);
+  private async initializeTLEManagement(): Promise<void> {
+    try {
+      console.log('🛰️ Loading full satellite database for backend...');
+      const database = await loadSatelliteDatabase();
+      const satellites = convertToTLEItems(database.satellites);
       
-      const tleItem = {
-        id,
-        name,
-        tle: data.tle,
-        color: data.color,
-        noradId: this.extractNoradIdFromTLE(data.tle),
-        epoch,
-        isActive: true,
-        isDefault: true,
-        lastUpdated: Date.now(),
-        source: 'default',
-        category: this.getCategoryFromName(name),
-        description: this.getDescriptionFromName(name)
-      };
+      console.log(`📡 Backend loaded ${satellites.length} satellites from database`);
       
-      this.tleItems.set(id, tleItem);
-      this.activeTLEItems.add(id);
+      // Convert to TLE items format for backend
+      for (const satellite of satellites) {
+        const tleItem = {
+          id: satellite.id,
+          name: satellite.name,
+          tle: satellite.tle,
+          color: satellite.color || '#ffffff',
+          noradId: satellite.noradId,
+          epoch: satellite.epoch,
+          isActive: false, // Start with all inactive, frontend will sync active ones
+          isDefault: false,
+          lastUpdated: satellite.lastUpdated || Date.now(),
+          source: satellite.source || 'celestrak',
+          category: satellite.category || 'other',
+          description: satellite.description || ''
+        };
+        
+        this.tleItems.set(satellite.id, tleItem);
+      }
+      
+      // Initialize with a few default active satellites if none are active
+      if (this.activeTLEItems.size === 0) {
+        const defaultNames = ['ISS (ZARYA)', 'NOAA-18', 'COSMOS-2543'];
+        for (const [id, item] of this.tleItems.entries()) {
+          if (defaultNames.includes(item.name)) {
+            item.isActive = true;
+            this.activeTLEItems.add(id);
+          }
+        }
+      }
+      
+      console.log(`🚀 Backend TLE management initialized: ${this.tleItems.size} total satellites, ${this.activeTLEItems.size} active`);
+      
+    } catch (error) {
+      console.error('❌ Failed to load satellite database, falling back to default TLE_DATA:', error);
+      
+      // Fallback to default TLE data
+      for (const [name, data] of Object.entries(TLE_DATA) as [string, any][]) {
+        const id = this.generateId(name);
+        const epoch = this.extractEpochFromTLE(data.tle);
+        
+        const tleItem = {
+          id,
+          name,
+          tle: data.tle,
+          color: data.color,
+          noradId: this.extractNoradIdFromTLE(data.tle),
+          epoch,
+          isActive: true,
+          isDefault: true,
+          lastUpdated: Date.now(),
+          source: 'default',
+          category: this.getCategoryFromName(name),
+          description: this.getDescriptionFromName(name)
+        };
+        
+        this.tleItems.set(id, tleItem);
+        this.activeTLEItems.add(id);
+      }
     }
   }
 

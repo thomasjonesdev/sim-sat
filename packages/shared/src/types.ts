@@ -298,3 +298,42 @@ export interface SatelliteListProps {
 }
 
 export type FailureType = 'power' | 'thermal' | 'comm'; 
+
+// Enhanced Satellite Catalog Types
+export interface SatCatEntry {
+  intlDes: string;           // International Designator (e.g., "1957-001A")
+  noradId: number;           // NORAD Catalog Number
+  status: string;            // Operational status (* = operational, D = decayed, etc.)
+  name: string;              // Satellite name
+  country: string;           // Country/organization code
+  launchDate: string;        // Launch date (YYYY-MM-DD)
+  site: string;              // Launch site code
+  decayDate?: string;        // Decay date if applicable
+  period: number;            // Orbital period in minutes
+  inclination: number;       // Inclination in degrees
+  apogee: number;            // Apogee altitude in km
+  perigee: number;           // Perigee altitude in km
+  radarCrossSection?: number; // Radar cross section in m²
+}
+
+export interface EnhancedTLEItem extends TLEItem {
+  // Additional metadata from satellite catalog
+  intlDes?: string;
+  launchDate?: string;
+  country?: string;
+  launchSite?: string;
+  decayDate?: string;
+  period?: number;
+  inclination?: number;
+  apogee?: number;
+  perigee?: number;
+  radarCrossSection?: number;
+  status?: string;
+}
+
+export interface SatelliteDatabase {
+  satellites: Map<number, EnhancedTLEItem>; // Keyed by NORAD ID
+  lastUpdated: number;
+  totalCount: number;
+  activeCount: number;
+} 

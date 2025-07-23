@@ -6,7 +6,7 @@ import type { SatelliteData } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
 import { EARTH_RADIUS_KM } from '@sim-sat/shared';
 import { 
-  IconPlanet, 
+  IconWorldCheck, 
   IconGlobe, 
   IconRotate,
   IconTarget
@@ -48,7 +48,7 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
           <CardHeader className="pb-3">
             <CardTitle className="font-mono text-sm font-normal uppercase tracking-wider flex items-center">
               <span className="w-2 h-2 bg-primary rounded-full mr-2 animate-pulse"></span>
-              <IconPlanet size={16} className="mr-2" />
+              <IconWorldCheck size={16} className="mr-2" />
               ORBITAL PARAMETERS
             </CardTitle>
           </CardHeader>

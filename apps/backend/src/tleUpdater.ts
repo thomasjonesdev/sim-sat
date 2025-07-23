@@ -143,24 +143,42 @@ export class TLEUpdater {
           }
 
           if (endpoint.includes('json')) {
-            const data: CelestrakTLE[] = await response.json();
-            if (data && data.length > 0) {
-              const tle = this.formatTLEFromJSON(data[0]);
-              if (tle) {
-                this.updateTLEData(satelliteName, tle);
-                console.log(`✅ Updated ${satelliteName} TLE (JSON format)`);
-                return tle;
+            // Get response as text first to check if it's actually JSON
+            const responseText = await response.text();
+            
+            // Check if response looks like JSON (starts with [ or {)
+            if (responseText.trim().startsWith('[') || responseText.trim().startsWith('{')) {
+              try {
+                const data: CelestrakTLE[] = JSON.parse(responseText);
+                if (data && data.length > 0) {
+                  const tle = this.formatTLEFromJSON(data[0]);
+                  if (tle) {
+                    this.updateTLEData(satelliteName, tle);
+                    console.log(`✅ Updated ${satelliteName} TLE (JSON format)`);
+                    return tle;
+                  }
+                }
+              } catch (jsonError) {
+                console.warn(`⚠️ Failed to parse JSON response: ${responseText.substring(0, 100)}`);
+                throw new Error(`Invalid JSON response: ${responseText.substring(0, 50)}...`);
               }
+            } else {
+              // Response is not JSON (probably an error message like "No GP data found")
+              console.warn(`⚠️ JSON endpoint returned non-JSON response: ${responseText.substring(0, 100)}`);
+              throw new Error(`Non-JSON response: ${responseText.substring(0, 50)}...`);
             }
           } else {
             const tleText = await response.text();
-            if (tleText && tleText.trim()) {
+            if (tleText && tleText.trim() && !tleText.includes('No GP data found')) {
               const tle = this.formatTLEFromText(satelliteName, tleText);
               if (tle) {
                 this.updateTLEData(satelliteName, tle);
                 console.log(`✅ Updated ${satelliteName} TLE (text format)`);
                 return tle;
               }
+            } else {
+              console.warn(`⚠️ No TLE data available for ${satelliteName}: ${tleText.substring(0, 50)}`);
+              throw new Error(`No TLE data available: ${tleText.substring(0, 50)}...`);
             }
           }
         } catch (endpointError) {

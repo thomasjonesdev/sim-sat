@@ -2,20 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
 import { 
-  IconSatellite, 
   IconPlus, 
   IconEdit, 
-  IconTrash, 
-  IconDownload,
   IconRefresh,
-  IconClock,
-  IconCheck,
   IconAlertTriangle,
   IconDatabase,
-  IconSearch,
-  IconFilter,
 } from '@tabler/icons-react';
 import type { 
   TLEItem, 
@@ -23,15 +15,19 @@ import type {
   TLECreateRequest, 
   TLEUpdateRequest,
   CelestrakCategory,
-  TLEValidationResult
+  TLEValidationResult,
+  EnhancedTLEItem
 } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
+import { SatelliteTable } from '../components/SatelliteTable/SatelliteTable';
+
 
 interface TLEManagementPageProps {
   socket: Socket | null;
   isConnected: boolean;
   tleState: TLEManagementState;
-  onTleStateChange: (state: TLEManagementState) => void;
+  hasLoadedFullDatabase: boolean;
+  onTleStateChange: (state: TLEManagementState, isFullDatabaseLoad?: boolean) => void;
 }
 
 interface TLEFormData {
@@ -61,36 +57,87 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   socket, 
   isConnected,
   tleState,
+  hasLoadedFullDatabase,
   onTleStateChange
 }) => {
   // Component state
   const [isEditing, setIsEditing] = useState(false);
   const [editingItem, setEditingItem] = useState<TLEItem | null>(null);
   const [formData, setFormData] = useState<TLEFormData>(DEFAULT_FORM_DATA);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterCategory, setFilterCategory] = useState<string>('all');
-  const [filterSource, setFilterSource] = useState<string>('all');
-  const [showInactiveOnly, setShowInactiveOnly] = useState(false);
+  const [searchTerm] = useState('');
+  const [filterCategory] = useState<string>('all');
+  const [filterSource] = useState<string>('all');  
+  const [showInactiveOnly] = useState(false);
   const [celestrakCategories, setCelestrakCategories] = useState<any[]>([]);
-  const [isImporting, setIsImporting] = useState(false);
   const [validationResult, setValidationResult] = useState<TLEValidationResult | null>(null);
   
   // TLE Update functionality from TLEManager
   const [isUpdatingTLEs, setIsUpdatingTLEs] = useState(false);
   const [lastUpdateMessage, setLastUpdateMessage] = useState<string>('');
   const [lastUpdateSuccess, setLastUpdateSuccess] = useState<boolean | null>(null);
+  
+  // Enhanced satellite database
+  const [, setAllSatellites] = useState<EnhancedTLEItem[]>([]);
+  const [isLoadingDatabase, setIsLoadingDatabase] = useState(true);
+  const [databaseError, setDatabaseError] = useState<string | null>(null);
+  const [selectedSatellite, setSelectedSatellite] = useState<EnhancedTLEItem | null>(null);
+
+  // Database is now loaded at the App level, so we just need to track it here
+  useEffect(() => {
+    const checkDatabase = async () => {
+      try {
+        setIsLoadingDatabase(true);
+        
+        // Database should already be loaded by App.tsx, so just set it for local state
+        if (tleState.items.length > 0) {
+          // Don't convert - just use the items directly since they're already EnhancedTLEItems
+          setAllSatellites(tleState.items);
+          console.log(`📡 Using ${tleState.items.length} satellites from app state`);
+        } else {
+          console.log('⏳ Waiting for database to load from App.tsx...');
+        }
+        
+      } catch (error) {
+        console.error('❌ Failed to load satellite database:', error);
+        setDatabaseError(error instanceof Error ? error.message : 'Failed to load satellite database');
+      } finally {
+        setIsLoadingDatabase(false);
+      }
+    };
+
+    // Only run this on initial load, not on every state change
+    if (!hasLoadedFullDatabase) {
+      checkDatabase();
+    } else {
+      // If database is already loaded, just update the local state without re-processing
+      if (tleState.items.length > 0) {
+        setAllSatellites(tleState.items);
+        setIsLoadingDatabase(false);
+      }
+    }
+  }, [tleState.items.length, hasLoadedFullDatabase]); // Only react to length changes and load status // Remove tleState dependency to avoid loops
 
   // Socket event handlers
   useEffect(() => {
     if (!socket) return;
 
     const handleTLEManagementUpdate = (data: { items: TLEItem[]; activeItems: string[] }) => {
-      onTleStateChange({
-        ...tleState,
-        items: data.items,
-        activeItems: data.activeItems,
-        lastSync: Date.now()
-      });
+      console.log(`🔄 Received TLE Management Update from backend: ${data.items.length} satellites, ${data.activeItems.length} active`);
+      console.log(`🔍 Current state has: ${tleState.items.length} satellites, ${tleState.activeItems.length} active`);
+      
+      // Only accept backend updates if we haven't loaded the full database yet
+      // This prevents the backend from overriding our full database with a smaller set
+      if (!hasLoadedFullDatabase) {
+        console.log('📥 Accepting backend TLE update (database not loaded yet)');
+        onTleStateChange({
+          ...tleState,
+          items: data.items,
+          activeItems: data.activeItems,
+          lastSync: Date.now()
+        });
+      } else {
+        console.log('🚫 Ignoring backend TLE update (full database already loaded)');
+      }
     };
 
     const handleValidationResult = (data: TLEValidationResult) => {
@@ -129,7 +176,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
       socket.off('celestrakCategoriesUpdate', handleCelestrakCategories);
       socket.off('tleUpdateStatus', handleTLEUpdateStatus);
     };
-  }, [socket, tleState, onTleStateChange]);
+  }, [socket, tleState, onTleStateChange, hasLoadedFullDatabase]); // Add hasLoadedFullDatabase to deps
 
   // Sync active TLEs with backend when state changes
   useEffect(() => {
@@ -309,6 +356,10 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
     }
   };
 
+  const handleSelectSatellite = (satellite: EnhancedTLEItem) => {
+    setSelectedSatellite(satellite);
+  };
+
   const startEdit = (item: TLEItem) => {
     setEditingItem(item);
     setFormData({
@@ -367,88 +418,15 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
             Manage satellite Two-Line Element sets for orbital calculations
           </p>
         </div>
+        
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="font-mono">
             {activeCount}/{totalCount} Active
           </Badge>
-          {/* <Badge variant={isConnected ? "default" : "destructive"} className="font-mono">
-            {isConnected ? 'Connected' : 'Disconnected'}
-          </Badge> */}
-        </div>
-      </div>
-
-      {/* Controls */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <IconFilter className="w-4 h-4" />
-            Filters & Actions
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Search and filters */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="relative">
-              <IconSearch className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-                                <input
-                    type="text"
-                    placeholder="Search TLEs..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-3 py-2 border border-border rounded-md bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  />
-            </div>
-
-            <select
-              value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
-              className="px-3 py-2 border border-border rounded-md bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="all">All Categories</option>
-              {uniqueCategories.map(category => (
-                <option key={category} value={category}>{category}</option>
-              ))}
-            </select>
-
-            <select
-              value={filterSource}
-              onChange={(e) => setFilterSource(e.target.value)}
-              className="px-3 py-2 border border-border rounded-md bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="all">All Sources</option>
-              {uniqueSources.map(source => (
-                <option key={source} value={source}>{source}</option>
-              ))}
-            </select>
-
-            <div className="flex items-center gap-2">
-              <Switch
-                checked={showInactiveOnly}
-                onCheckedChange={setShowInactiveOnly}
-              />
-              <label className="text-sm text-foreground">Show inactive only</label>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex gap-2">
-            <Button 
-              onClick={() => setIsEditing(true)}
-              className="flex items-center gap-2 bg-sparkline hover:bg-sparkline/90 text-black"
-            >
-              <IconPlus className="w-4 h-4" />
-              Add TLE
-            </Button>
-            <Button 
-              variant="outline"
-              onClick={() => setIsImporting(true)}
-              disabled={isImporting}
-              className="flex items-center gap-2"
-            >
-              <IconDownload className={`w-4 h-4 ${isImporting ? 'animate-spin' : ''}`} />
-              {isImporting ? 'Loading...' : 'Import from Celestrak'}
-            </Button>
-            <Button 
+          <Badge variant="outline" className="font-mono text-xs bg-blue-500/10 text-blue-400">
+            {totalCount.toLocaleString()} satellites
+          </Badge>
+          <Button 
               variant="outline"
               disabled={!socket || !isConnected || isUpdatingTLEs}
               onClick={handleUpdateTLEs}
@@ -457,9 +435,8 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
               <IconRefresh className={`w-4 h-4 ${isUpdatingTLEs ? 'animate-spin' : ''}`} />
               {isUpdatingTLEs ? 'Updating...' : 'Update All'}
             </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* TLE Update Status */}
       {lastUpdateMessage && (
@@ -476,128 +453,75 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
         </Card>
       )}
 
-      {/* TLE Table */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <IconSatellite className="w-4 h-4" />
-            TLE Items ({filteredItems.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="border-b border-border">
-                <tr className="text-left">
-                  <th className="p-4 font-medium text-muted-foreground">Status</th>
-                  <th className="p-4 font-medium text-muted-foreground">Name</th>
-                  <th className="p-4 font-medium text-muted-foreground">Category</th>
-                  <th className="p-4 font-medium text-muted-foreground">Age</th>
-                  <th className="p-4 font-medium text-muted-foreground">Source</th>
-                  <th className="p-4 font-medium text-muted-foreground">Active</th>
-                  <th className="p-4 font-medium text-muted-foreground">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredItems.map((item) => {
-                  const age = getTLEAge(item.epoch);
-                  const status = getTLEStatus(item.epoch);
-                  
-                  return (
-                    <tr key={item.id} className="border-b border-border hover:bg-muted/50">
-                      <td className="p-4">
-                        <div className="flex items-center gap-2">
-                          <div
-                            className="w-3 h-3 rounded-full"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          <Badge 
-                            variant="outline" 
-                            className={`
-                              text-xs font-mono flex items-center gap-1
-                              ${status === 'fresh' ? 'border-sparkline text-sparkline' : ''}
-                              ${status === 'warning' ? 'border-text-active text-text-active' : ''}
-                              ${status === 'old' ? 'border-alternate text-alternate' : ''}
-                            `}
-                          >
-                            {status === 'fresh' && <IconCheck className="w-3 h-3" />}
-                            {status === 'warning' && <IconClock className="w-3 h-3" />}
-                            {status === 'old' && <IconAlertTriangle className="w-3 h-3" />}
-                            {status.toUpperCase()}
-                          </Badge>
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <div>
-                          <div className="font-medium text-foreground">{item.name}</div>
-                          {item.description && (
-                            <div className="text-xs text-muted-foreground mt-1">{item.description}</div>
-                          )}
-                          {item.noradId && (
-                            <div className="text-xs text-muted-foreground font-mono">ID: {item.noradId}</div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <Badge variant="secondary" className="text-xs">
-                          {item.category || 'N/A'}
-                        </Badge>
-                      </td>
-                      <td className="p-4">
-                        <div className="text-sm font-mono">
-                          {age === 0 ? 'Today' : age === 1 ? '1 day' : `${age} days`}
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <Badge 
-                          variant={item.isDefault ? "default" : "outline"}
-                          className="text-xs"
-                        >
-                          {item.source}
-                        </Badge>
-                      </td>
-                      <td className="p-4">
-                        <Switch
-                          checked={item.isActive}
-                          onCheckedChange={() => handleToggleActive(item.id)}
-                        />
-                      </td>
-                      <td className="p-4">
-                        <div className="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => startEdit(item)}
-                            className="h-8 w-8 p-0"
-                          >
-                            <IconEdit className="w-4 h-4" />
-                          </Button>
-                          {!item.isDefault && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDelete(item.id)}
-                              className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                            >
-                              <IconTrash className="w-4 h-4" />
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          
-          {filteredItems.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              No TLE items match your current filters
+      {/* Satellite Management */}
+      {databaseError ? (
+        <Card>
+          <CardContent className="p-8 text-center">
+            <IconAlertTriangle className="w-8 h-8 mx-auto mb-4 text-red-500" />
+            <p className="text-red-500 mb-4">Failed to load satellite database</p>
+            <p className="text-muted-foreground text-sm mb-4">{databaseError}</p>
+            <div className="bg-muted p-4 rounded-md text-left">
+              <p className="text-sm font-mono">To fix this issue, run:</p>
+              <code className="text-sparkline">pnpm run build:data</code>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : isLoadingDatabase ? (
+        <Card>
+          <CardContent className="p-8 text-center">
+            <IconRefresh className="w-8 h-8 mx-auto mb-4 animate-spin text-muted-foreground" />
+            <p className="text-muted-foreground">Loading satellite database...</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <SatelliteTable
+          satellites={tleState.items}
+          activeSatellites={new Set(tleState.activeItems)}
+          onToggleActive={(id: string, active: boolean) => {
+            console.log(`🔄 Toggle active state for ${id}: ${active}`);
+            console.log(`📊 Current state before toggle: ${tleState.items.length} satellites, ${tleState.activeItems.length} active`);
+            
+            // Handle active state toggle with more robust state management
+            const item = tleState.items.find(item => item.id === id);
+            if (!item) {
+              console.error(`❌ Item not found: ${id}`);
+              return;
+            }
+
+            // Create atomic state update
+            const updatedItems = tleState.items.map(item => 
+              item.id === id ? { ...item, isActive: active } : item
+            );
+
+            const updatedActiveItems = active 
+              ? [...new Set([...tleState.activeItems, id])] // Use Set to avoid duplicates
+              : tleState.activeItems.filter(activeId => activeId !== id);
+
+            const updatedState = {
+              ...tleState,
+              items: updatedItems,
+              activeItems: updatedActiveItems,
+              version: tleState.version + 1
+            };
+
+            console.log(`📊 New state after toggle: ${updatedState.items.length} satellites, ${updatedState.activeItems.length} active`);
+            console.log(`🔄 Calling onTleStateChange with ${updatedState.items.length} satellites...`);
+            
+            // Update state first
+            onTleStateChange(updatedState);
+
+            // Then sync with backend
+            if (socket && isConnected) {
+              console.log(`🚀 Emitting toggleTLEActive for ${id}: ${active}`);
+              socket.emit('toggleTLEActive', id, active);
+            } else {
+              console.warn(`⚠️ Socket not available for toggle: socket=${!!socket}, connected=${isConnected}`);
+            }
+          }}
+          onSelectSatellite={handleSelectSatellite}
+          selectedSatelliteId={selectedSatellite?.id}
+        />
+      )}
 
       {/* Add/Edit Form Modal */}
       {isEditing && (
@@ -749,55 +673,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
         </div>
       )}
 
-      {/* Import from Celestrak Modal */}
-      {isImporting && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-card border-border">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <IconDownload className="w-4 h-4" />
-                Import from Celestrak
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {celestrakCategories.length > 0 ? (
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Select Category
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto">
-                    {celestrakCategories.map((category, index) => (
-                      <Button
-                        key={index}
-                        variant="outline"
-                        className="justify-start text-sm h-auto py-2 px-3"
-                        onClick={() => {
-                          // TODO: Implement category import
-                          console.log('Import category:', category);
-                          setIsImporting(false);
-                        }}
-                      >
-                        {category.name || category}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <IconDownload className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                  <p>Loading available categories...</p>
-                </div>
-              )}
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-border">
-                <Button variant="outline" onClick={() => setIsImporting(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
     </div>
   );
 }; 
