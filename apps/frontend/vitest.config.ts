@@ -1,7 +1,7 @@
 /// <reference types="vitest" />
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import { resolve } from 'path';
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react-oxc'
+import { resolve } from 'path'
 
 export default defineConfig({
   plugins: [react()],
@@ -36,4 +36,7 @@ export default defineConfig({
       '@': resolve(__dirname, './src'),
     },
   },
-}); 
+  define: {
+    IS_REACT_ACT_ENVIRONMENT: true,
+  },
+}) 
