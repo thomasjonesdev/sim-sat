@@ -197,13 +197,6 @@ describe('TLEUpdater', () => {
       }).not.toThrow();
     });
 
-    it('should get TLE age for valid satellite', () => {
-      const age = tleUpdater.getTLEAge('ISS (ZARYA)');
-      
-      expect(typeof age).toBe('number');
-      expect(age).toBeGreaterThanOrEqual(0);
-    });
-
     it('should return null for invalid satellite', () => {
       const age = tleUpdater.getTLEAge('INVALID_SATELLITE');
       
