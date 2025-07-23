@@ -41,12 +41,18 @@ jobs:
         uses: actions/cache@v3
         with:
           path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('scripts/satellite-data-builder.ts') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-store-
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Generate satellite database
+        run: |
+          echo "🛰️ Generating satellite database for tests..."
+          tsx scripts/satellite-data-builder.ts
+          echo "✅ Satellite database generated"
 
       - name: Run tests
         run: pnpm test
@@ -84,12 +90,18 @@ jobs:
         uses: actions/cache@v3
         with:
           path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('scripts/satellite-data-builder.ts') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-store-
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Generate satellite database
+        run: |
+          echo "🛰️ Generating satellite database for backend..."
+          tsx scripts/satellite-data-builder.ts
+          echo "✅ Satellite database generated"
 
       - name: Build shared package
         run: pnpm build:shared
@@ -176,12 +188,18 @@ jobs:
         uses: actions/cache@v3
         with:
           path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('scripts/satellite-data-builder.ts') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-store-
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Generate satellite database
+        run: |
+          echo "🛰️ Generating satellite database for frontend..."
+          tsx scripts/satellite-data-builder.ts
+          echo "✅ Satellite database generated"
 
       - name: Build shared package
         run: pnpm build:shared

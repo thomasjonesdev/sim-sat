@@ -14,7 +14,6 @@ import type {
   TLEManagementState, 
   TLECreateRequest, 
   TLEUpdateRequest,
-  CelestrakCategory,
   TLEValidationResult,
   EnhancedTLEItem
 } from '@sim-sat/shared';
@@ -64,11 +63,11 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [editingItem, setEditingItem] = useState<TLEItem | null>(null);
   const [formData, setFormData] = useState<TLEFormData>(DEFAULT_FORM_DATA);
-  const [searchTerm] = useState('');
-  const [filterCategory] = useState<string>('all');
-  const [filterSource] = useState<string>('all');  
-  const [showInactiveOnly] = useState(false);
-  const [celestrakCategories, setCelestrakCategories] = useState<any[]>([]);
+  // const [searchTerm] = useState('');
+  // const [filterCategory] = useState<string>('all');
+  // const [filterSource] = useState<string>('all');  
+  // const [showInactiveOnly] = useState(false);
+  // const [celestrakCategories, setCelestrakCategories] = useState<any[]>([]);
   const [validationResult, setValidationResult] = useState<TLEValidationResult | null>(null);
   
   // TLE Update functionality from TLEManager
@@ -144,9 +143,9 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
       setValidationResult(data);
     };
 
-    const handleCelestrakCategories = (data: { categories: CelestrakCategory[] }) => {
-      setCelestrakCategories(data.categories);
-    };
+    // const handleCelestrakCategories = (data: { categories: CelestrakCategory[] }) => {
+    //   setCelestrakCategories(data.categories);
+    // };
 
     // Listen for TLE update status (from main page TLE update functionality)
     const handleTLEUpdateStatus = (data: { success: boolean; message: string; updated?: string[] }) => {
@@ -164,7 +163,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
 
     socket.on('tleManagementUpdate', handleTLEManagementUpdate);
     socket.on('tleValidationResult', handleValidationResult);
-    socket.on('celestrakCategoriesUpdate', handleCelestrakCategories);
+    // socket.on('celestrakCategoriesUpdate', handleCelestrakCategories);
     socket.on('tleUpdateStatus', handleTLEUpdateStatus);
 
     // Request initial data
@@ -173,7 +172,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
     return () => {
       socket.off('tleManagementUpdate', handleTLEManagementUpdate);
       socket.off('tleValidationResult', handleValidationResult);
-      socket.off('celestrakCategoriesUpdate', handleCelestrakCategories);
+      // socket.off('celestrakCategoriesUpdate', handleCelestrakCategories);
       socket.off('tleUpdateStatus', handleTLEUpdateStatus);
     };
   }, [socket, tleState, onTleStateChange, hasLoadedFullDatabase]); // Add hasLoadedFullDatabase to deps
@@ -210,28 +209,28 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
     }
   };
 
-  const getTLEAge = (epoch: number): number => {
-    return Math.floor((Date.now() - epoch) / (24 * 60 * 60 * 1000));
-  };
+  // const getTLEAge = (epoch: number): number => {
+  //   return Math.floor((Date.now() - epoch) / (24 * 60 * 60 * 1000));
+  // };
 
-  const getTLEStatus = (epoch: number): 'fresh' | 'warning' | 'old' => {
-    const age = getTLEAge(epoch);
-    if (age <= 3) return 'fresh';
-    if (age <= 7) return 'warning';
-    return 'old';
-  };
+  // const getTLEStatus = (epoch: number): 'fresh' | 'warning' | 'old' => {
+  //   const age = getTLEAge(epoch);
+  //   if (age <= 3) return 'fresh';
+  //   if (age <= 7) return 'warning';
+  //   return 'old';
+  // };
 
   // Filter and search logic
-  const filteredItems = tleState.items.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (item.description || '').toLowerCase().includes(searchTerm.toLowerCase());
+  // const filteredItems = tleState.items.filter(item => {
+  //   const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  //                        (item.description || '').toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesCategory = filterCategory === 'all' || item.category === filterCategory;
-    const matchesSource = filterSource === 'all' || item.source === filterSource;
-    const matchesActiveFilter = !showInactiveOnly || !item.isActive;
+  //   const matchesCategory = filterCategory === 'all' || item.category === filterCategory;
+  //   const matchesSource = filterSource === 'all' || item.source === filterSource;
+  //   const matchesActiveFilter = !showInactiveOnly || !item.isActive;
 
-    return matchesSearch && matchesCategory && matchesSource && matchesActiveFilter;
-  });
+  //   return matchesSearch && matchesCategory && matchesSource && matchesActiveFilter;
+  // });
 
   // CRUD operations
   const handleCreate = () => {
@@ -314,64 +313,64 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
     setEditingItem(null);
   };
 
-  const handleDelete = (id: string) => {
-    const updatedState = {
-      ...tleState,
-      items: tleState.items.filter(item => item.id !== id),
-      activeItems: tleState.activeItems.filter(activeId => activeId !== id),
-      version: tleState.version + 1
-    };
+  // const handleDelete = (id: string) => {
+  //   const updatedState = {
+  //     ...tleState,
+  //     items: tleState.items.filter(item => item.id !== id),
+  //     activeItems: tleState.activeItems.filter(activeId => activeId !== id),
+  //     version: tleState.version + 1
+  //   };
 
-    onTleStateChange(updatedState);
+  //   onTleStateChange(updatedState);
 
-    if (socket) {
-      socket.emit('deleteTLE', id);
-    }
-  };
+  //   if (socket) {
+  //     socket.emit('deleteTLE', id);
+  //   }
+  // };
 
-  const handleToggleActive = (id: string) => {
-    const item = tleState.items.find(item => item.id === id);
-    if (!item) return;
+  // const handleToggleActive = (id: string) => {
+  //   const item = tleState.items.find(item => item.id === id);
+  //   if (!item) return;
 
-    const newActiveState = !item.isActive;
-    const updatedItems = tleState.items.map(item => 
-      item.id === id ? { ...item, isActive: newActiveState } : item
-    );
+  //   const newActiveState = !item.isActive;
+  //   const updatedItems = tleState.items.map(item => 
+  //     item.id === id ? { ...item, isActive: newActiveState } : item
+  //   );
 
-    const updatedActiveItems = newActiveState 
-      ? [...tleState.activeItems, id]
-      : tleState.activeItems.filter(activeId => activeId !== id);
+  //   const updatedActiveItems = newActiveState 
+  //     ? [...tleState.activeItems, id]
+  //     : tleState.activeItems.filter(activeId => activeId !== id);
 
-    const updatedState = {
-      ...tleState,
-      items: updatedItems,
-      activeItems: updatedActiveItems,
-      version: tleState.version + 1
-    };
+  //   const updatedState = {
+  //     ...tleState,
+  //     items: updatedItems,
+  //     activeItems: updatedActiveItems,
+  //     version: tleState.version + 1
+  //   };
 
-    onTleStateChange(updatedState);
+  //   onTleStateChange(updatedState);
 
-    if (socket) {
-      socket.emit('toggleTLEActive', id, newActiveState);
-    }
-  };
+  //   if (socket) {
+  //     socket.emit('toggleTLEActive', id, newActiveState);
+  //   }
+  // };
 
   const handleSelectSatellite = (satellite: EnhancedTLEItem) => {
     setSelectedSatellite(satellite);
   };
 
-  const startEdit = (item: TLEItem) => {
-    setEditingItem(item);
-    setFormData({
-      name: item.name,
-      tle: item.tle,
-      color: item.color,
-      category: item.category || '',
-      description: item.description || '',
-      source: item.source === 'default' ? 'manual' : item.source
-    });
-    setIsEditing(true);
-  };
+  // const startEdit = (item: TLEItem) => {
+  //   setEditingItem(item);
+  //   setFormData({
+  //     name: item.name,
+  //     tle: item.tle,
+  //     color: item.color,
+  //     category: item.category || '',
+  //     description: item.description || '',
+  //     source: item.source === 'default' ? 'manual' : item.source
+  //   });
+  //   setIsEditing(true);
+  // };
 
   const cancelEdit = () => {
     setIsEditing(false);
@@ -397,10 +396,10 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   };
 
   // Get unique categories and sources for filters
-  const existingCategories = [...new Set(tleState.items.map(item => item.category).filter(Boolean))];
-  const celestrakCategoryNames = celestrakCategories.map(cat => cat.name || cat);
-  const uniqueCategories = [...new Set([...existingCategories, ...celestrakCategoryNames])];
-  const uniqueSources = [...new Set(tleState.items.map(item => item.source))];
+  // const existingCategories = [...new Set(tleState.items.map(item => item.category).filter(Boolean))];
+  // const celestrakCategoryNames = celestrakCategories.map(cat => cat.name || cat);
+  // const uniqueCategories = [...new Set([...existingCategories, ...celestrakCategoryNames])];
+  // const uniqueSources = [...new Set(tleState.items.map(item => item.source))];
 
   const activeCount = tleState.items.filter(item => item.isActive).length;
   const totalCount = tleState.items.length;

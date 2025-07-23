@@ -1,4 +1,4 @@
-import { writeFileSync, existsSync, mkdirSync } from 'fs';
+import { writeFileSync, existsSync, mkdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 interface SatCatEntry {
@@ -299,15 +299,84 @@ class SatelliteDataBuilder {
     try {
       console.log('🚀 Starting satellite database build...');
       
-      // Fetch both datasets
-      const [satcatText, tleText] = await Promise.all([
-        this.fetchWithRetry(SatelliteDataBuilder.SATCAT_URL),
-        this.fetchWithRetry(SatelliteDataBuilder.TLE_URL)
-      ]);
+      // Try to fetch fresh data from external APIs
+      let satcatText: string | null = null;
+      let tleText: string | null = null;
+      let useFallback = false;
       
-      // Parse the data
-      const satcatEntries = this.parseSatCat(satcatText);
-      const tleEntries = this.parseTLE(tleText);
+      try {
+        console.log('📡 Attempting to fetch fresh satellite data from external APIs...');
+        const [fetchedSatcatText, fetchedTleText] = await Promise.all([
+          this.fetchWithRetry(SatelliteDataBuilder.SATCAT_URL),
+          this.fetchWithRetry(SatelliteDataBuilder.TLE_URL)
+        ]);
+        satcatText = fetchedSatcatText;
+        tleText = fetchedTleText;
+        console.log('✅ Successfully fetched fresh data from external APIs');
+      } catch (fetchError) {
+        console.warn('⚠️ Failed to fetch fresh data from external APIs:', fetchError);
+        console.log('🔄 Attempting to use existing satellite database...');
+        
+        try {
+          // Try to load existing database as fallback
+          const outputPath = join(SatelliteDataBuilder.OUTPUT_DIR, SatelliteDataBuilder.OUTPUT_FILE);
+          if (existsSync(outputPath)) {
+            console.log('📄 Found existing satellite database, using as fallback');
+            useFallback = true;
+          } else {
+            throw new Error('No existing database found for fallback');
+          }
+        } catch (fallbackError) {
+          console.error('❌ No existing database available for fallback');
+          throw new Error('Failed to fetch fresh data and no existing database available');
+        }
+      }
+      
+      if (useFallback) {
+        console.log('⚠️ Using existing satellite database (external APIs unavailable)');
+        
+        // Still copy existing database to public directories
+        try {
+          const outputPath = join(SatelliteDataBuilder.OUTPUT_DIR, SatelliteDataBuilder.OUTPUT_FILE);
+          const existingData = JSON.stringify(JSON.parse(readFileSync(outputPath, 'utf-8')), null, 2);
+          
+          // Copy to frontend and backend public directories
+          const frontendPublicDir = './apps/frontend/public';
+          const backendPublicDir = './apps/backend/public';
+          const frontendPublicPath = join(frontendPublicDir, SatelliteDataBuilder.OUTPUT_FILE);
+          const backendPublicPath = join(backendPublicDir, SatelliteDataBuilder.OUTPUT_FILE);
+          
+          try {
+            if (!existsSync(frontendPublicDir)) {
+              mkdirSync(frontendPublicDir, { recursive: true });
+            }
+            writeFileSync(frontendPublicPath, existingData);
+            console.log(`📁 Copied existing database to frontend public: ${frontendPublicPath}`);
+          } catch (error) {
+            console.warn(`⚠️ Could not copy to frontend public directory: ${error}`);
+          }
+          
+          try {
+            if (!existsSync(backendPublicDir)) {
+              mkdirSync(backendPublicDir, { recursive: true });
+            }
+            writeFileSync(backendPublicPath, existingData);
+            console.log(`📁 Copied existing database to backend public: ${backendPublicPath}`);
+          } catch (error) {
+            console.warn(`⚠️ Could not copy to backend public directory: ${error}`);
+          }
+          
+        } catch (copyError) {
+          console.warn('⚠️ Could not copy existing database to public directories:', copyError);
+        }
+        
+        console.log('ℹ️ Database build completed using existing fallback data');
+        return;
+      }
+      
+      // Parse the data (we know these are not null since useFallback is false)
+      const satcatEntries = this.parseSatCat(satcatText!);
+      const tleEntries = this.parseTLE(tleText!);
       
       console.log('🔄 Combining satellite catalog and TLE data...');
       
@@ -420,6 +489,40 @@ class SatelliteDataBuilder {
       
     } catch (error) {
       console.error('❌ Failed to build satellite database:', error);
+      
+      // Check if we have an existing database to fall back to
+      try {
+        const outputPath = join(SatelliteDataBuilder.OUTPUT_DIR, SatelliteDataBuilder.OUTPUT_FILE);
+        if (existsSync(outputPath)) {
+          console.warn('⚠️ Using existing satellite database due to build failure');
+          
+          // Copy existing database to public directories
+          try {
+            const existingData = JSON.stringify(JSON.parse(readFileSync(outputPath, 'utf-8')), null, 2);
+            
+            const frontendPublicDir = './apps/frontend/public';
+            const backendPublicDir = './apps/backend/public';
+            const frontendPublicPath = join(frontendPublicDir, SatelliteDataBuilder.OUTPUT_FILE);
+            const backendPublicPath = join(backendPublicDir, SatelliteDataBuilder.OUTPUT_FILE);
+            
+            if (!existsSync(frontendPublicDir)) mkdirSync(frontendPublicDir, { recursive: true });
+            if (!existsSync(backendPublicDir)) mkdirSync(backendPublicDir, { recursive: true });
+            
+            writeFileSync(frontendPublicPath, existingData);
+            writeFileSync(backendPublicPath, existingData);
+            console.log('📁 Copied existing database to public directories');
+          } catch (copyError) {
+            console.warn('⚠️ Could not copy existing database:', copyError);
+          }
+          
+          console.log('ℹ️ Build completed using existing database');
+          return;
+        }
+      } catch (fallbackError) {
+        // Ignore fallback errors, we'll fail below
+      }
+      
+      console.error('❌ No existing database available and build failed');
       process.exit(1);
     }
   }
