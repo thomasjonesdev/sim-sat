@@ -1,4 +1,5 @@
 /// <reference types="vitest" />
+/// <reference types="@testing-library/jest-dom" />
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
@@ -21,7 +22,24 @@ export default defineConfig({
         '**/*.config.ts',
         'dist/',
         'build/',
-        'src/output.css'
+        'src/output.css',
+        // Configuration and setup files
+        'eslint.config.js',
+        'vitest.config.ts',
+        'vite.config.ts',
+        'tailwind.config.js',
+        'postcss.config.cjs',
+        'tsconfig*.json',
+        'package.json',
+        'nginx.conf',
+        'Dockerfile*',
+        // Generated and build files
+        'src/vite-env.d.ts',
+        'src/output.css',
+        'coverage/**/*',
+        // Static assets and public files
+        'public/**/*',
+        'src/assets/**/*'
       ],
       thresholds: {
         lines: 80,

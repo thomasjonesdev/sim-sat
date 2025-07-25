@@ -187,9 +187,11 @@ function AppContent() {
     newSocket.on(SOCKET_EVENTS.TELEMETRY_UPDATE, (data) => {
       // console.log(' Received telemetry update:', data.satellites.length, 'satellites');
       const satelliteMap = new Map<string, SatelliteData>();
-      data.satellites.forEach((sat: SatelliteData) => {
-        satelliteMap.set(sat.name, sat);
-      });
+      if (data.satellites && Array.isArray(data.satellites)) {
+        data.satellites.forEach((sat: SatelliteData) => {
+          satelliteMap.set(sat.name, sat);
+        });
+      }
       setSatellites(satelliteMap);
       
       // Update sun position for day/night cycle
@@ -200,7 +202,7 @@ function AppContent() {
       
       // Mark initial data as loaded when we receive satellites (if not already loaded from database)
       setInitialDataLoaded(prev => {
-        if (!prev && data.satellites.length > 0) {
+        if (!prev && data.satellites && data.satellites.length > 0) {
           console.log(' Initial satellite telemetry data loaded from backend');
           return true;
         }

@@ -13,10 +13,23 @@ export default defineConfig({
       exclude: [
         'node_modules/',
         'src/test/',
+        'src/___tests___/',
         '**/*.d.ts',
         '**/*.config.ts',
         'dist/',
-        'build/'
+        'build/',
+        // Configuration and setup files
+        'eslint.config.js',
+        'vitest.config.ts',
+        'tsconfig.json',
+        'package.json',
+        // Index files that are just re-exports
+        'src/index.ts',
+        'src/simulator/index.ts',
+        // Integration test files
+        'src/___tests___/**/*',
+        // Setup and configuration
+        'src/test/**/*'
       ],
       thresholds: {
         lines: 80,

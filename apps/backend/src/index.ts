@@ -58,7 +58,12 @@ app.get('/health', (req, res) => {
 
 // Get current simulation state
 app.get('/api/simulation/state', (req, res) => {
-  res.json(simulator.getState());
+  try {
+    res.json(simulator.getState());
+  } catch (error) {
+    console.error('Error getting simulation state:', error);
+    res.status(500).json({ error: 'Failed to get simulation state' });
+  }
 });
 
 // Socket.IO connection handling

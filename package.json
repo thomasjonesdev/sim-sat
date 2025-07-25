@@ -30,7 +30,7 @@
     "test:integration": "turbo test:integration",
     "test:integration:frontend": "turbo test:integration --filter=@sim-sat/frontend",
     "test:integration:backend": "turbo test:integration --filter=@sim-sat/backend",
-    "test:all": "turbo test && turbo test:integration",
+    "test:all": "turbo test && turbo test:integration && turbo test:coverage",
     "test:ci": "turbo test:coverage && turbo test:integration",
     "deploy:build": "turbo prune --scope=@sim-sat/frontend --out-dir=deploy-frontend && turbo prune --scope=@sim-sat/backend --out-dir=deploy-backend",
     "deploy:frontend": "turbo prune --scope=@sim-sat/frontend --out-dir=deploy-frontend",

@@ -1,5 +1,5 @@
-import '@testing-library/jest-dom';
 import { expect, vi } from 'vitest';
+import '@testing-library/jest-dom'
 
 // Mock WebGL and Three.js related APIs that don't exist in jsdom
 Object.defineProperty(window, 'WebGLRenderingContext', {
@@ -170,15 +170,3 @@ vi.mock('satellite.js', () => ({
   sgp4: vi.fn(),
   twoline2satrec: vi.fn(),
 }));
-
-// Extend expect with custom matchers
-expect.extend({
-  toBeInTheDocument: expect.any(Function),
-  toHaveClass: expect.any(Function),
-  toHaveAttribute: expect.any(Function),
-  toBeVisible: expect.any(Function),
-  toBeDisabled: expect.any(Function),
-  toBeEnabled: expect.any(Function),
-  toHaveValue: expect.any(Function),
-  toHaveTextContent: expect.any(Function),
-}); 
