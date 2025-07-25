@@ -72,10 +72,10 @@ const SimulatorControlsComponent: React.FC<SimulatorControlsProps> = ({
         
         {/* Play/Pause */}
         <Button 
-          variant={config.isRunning ? "default" : "secondary"}
+          variant="outline"
           size="sm"
           onClick={toggleSimulation}
-          className="font-mono bg-secondary-accent hover:bg-secondary-accent/90 text-black border-secondary-accent"
+          className="font-mono bg-transparent hover:text-black border-text-active text-text-active"
         >
           {config.isRunning ? <IconPlayerPause size={14} /> : <IconPlayerPlay size={14} />}
         </Button>

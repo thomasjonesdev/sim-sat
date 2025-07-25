@@ -57,20 +57,35 @@ function SatelliteModel(props: any) {
   const modelRef = useRef<any>(null);
   const [material, setMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   
-  // Load the model
-  const { scene } = useGLTF('/sat.glb');
-  
   // Extract satellite data from props
   const satellite = props.satellite;
   const baselineAttitude = props.baselineAttitude;
   const showRelativeAttitude = props.showRelativeAttitude;
-
+  
+  // Determine which model to load based on satellite type
+  const isStarlink = satellite?.name?.includes('STARLINK');
+  const isISS = satellite?.name?.includes('ISS');
+  const modelPath = isISS ? '/iss.glb' : isStarlink ? '/starlink.glb' : '/sat.glb';
+  
+  // Load the appropriate model
+  const { scene } = useGLTF(modelPath);
+  
   useEffect(() => {
     if (scene) {
-      // Center the model
+      // Center the model based on its type
       const boundingBox = new THREE.Box3().setFromObject(scene);
       const center = boundingBox.getCenter(new THREE.Vector3());
-      scene.position.copy(center.multiplyScalar(-1));
+      
+      // Apply different centering logic for Starlink models
+      if (isStarlink) {
+        // Starlink models may need different centering
+        scene.position.copy(center.multiplyScalar(-1));
+        // Additional adjustment for Starlink if needed
+        scene.position.y -= 1; // Adjust this value as needed
+      } else {
+        // Standard centering for ISS and default models
+        scene.position.copy(center.multiplyScalar(-1));
+      }
       
       // Create enhanced material with better lighting response
       const enhancedMaterial = new THREE.MeshStandardMaterial({
@@ -91,7 +106,7 @@ function SatelliteModel(props: any) {
       
       setMaterial(enhancedMaterial);
     }
-  }, [scene]);
+  }, [scene, isStarlink]);
   
   // Real-time attitude updates with amplification for visibility
   useFrame(() => {
@@ -141,7 +156,10 @@ function SatelliteModel(props: any) {
   );
 }
 
+// Preload all models at the bottom of the file
 useGLTF.preload('/sat.glb');
+useGLTF.preload('/starlink.glb');
+useGLTF.preload('/iss.glb');
 
 export const SatelliteViewerPage: React.FC<SatelliteViewerPageProps> = ({ satellite }) => {
   // State for attitude baseline and relative display mode
@@ -249,7 +267,7 @@ export const SatelliteViewerPage: React.FC<SatelliteViewerPageProps> = ({ satell
       <div className="absolute top-0 left-0 w-full h-full pointer-events-none z-10">
         {/* Top left information */}
         <div className="absolute top-6 left-6 text-white font-mono text-sm leading-relaxed bg-black/20 backdrop-blur-sm rounded-lg p-4">
-          <div className="text-primary font-bold mb-2">SATELLITE VIEWER</div>
+          <div className="text-text-active font-bold mb-2">SATELLITE VIEWER</div>
           {satellite ? (
             <>
               <div>Name: <span className="text-primary">{satellite.name}</span></div>
@@ -258,8 +276,8 @@ export const SatelliteViewerPage: React.FC<SatelliteViewerPageProps> = ({ satell
               
               {/* Enhanced Attitude Display */}
               <div className="mt-3 border-t border-primary/30 pt-2">
-                                 <div className="flex items-center justify-between mb-2">
-                   <div className="text-primary font-bold text-xs">
+                  <div className="flex items-center justify-between mb-2">
+                   <div className="text-text-active font-bold text-xs">
                      {showRelativeAttitude ? 'RELATIVE ATTITUDE (2x Amplified)' : 'LIVE ATTITUDE (2x Amplified)'}
                    </div>
                    <div className="flex space-x-1">
@@ -324,25 +342,15 @@ export const SatelliteViewerPage: React.FC<SatelliteViewerPageProps> = ({ satell
                      </div>
                    </div>
                  </div>
-                <div className="mt-2 bg-purple-900/20 rounded p-1">
-                  <div className="text-purple-400 text-xs">Angular Rate</div>
+                <div className="mt-2 bg-gray-700/20 rounded p-1">
+                  <div className="text-text-active text-xs">Angular Rate</div>
                   <div className="font-mono text-white text-xs">
                     {(satellite.telemetry?.attitude?.rate ?? 0).toFixed(4)}°/s
                   </div>
                 </div>
                 
                 {/* Visual rate indicator */}
-                <div className="mt-2">
-                  <div className="text-xs text-muted-foreground mb-1">Activity Level</div>
-                  <div className="w-full bg-gray-700 rounded-full h-1">
-                    <div 
-                      className="bg-primary h-1 rounded-full transition-all duration-200"
-                      style={{ 
-                        width: `${Math.min((satellite.telemetry?.attitude?.rate ?? 0) / 2.0 * 100, 100)}%` 
-                      }}
-                    ></div>
-                  </div>
-                </div>
+                
               </div>
               
               <div className="mt-3 text-xs text-muted-foreground">
