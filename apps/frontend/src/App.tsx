@@ -374,7 +374,7 @@ function AppContent() {
     
     if (shouldSave) {
       try {
-        setUserTlePreferences(prev => ({
+        setUserTlePreferences(() => ({
           customTles,
           activeCustomIds: allActiveIds, // Save ALL active IDs
           lastVersion: newState.version

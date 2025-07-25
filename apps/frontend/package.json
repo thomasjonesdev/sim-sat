@@ -15,7 +15,10 @@
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "test:integration": "vitest run src/test/integration/",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist build tsconfig.tsbuildinfo .turbo src/output.css"
   },
   "dependencies": {
     "@radix-ui/react-popover": "^1.1.14",

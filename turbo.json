@@ -1,0 +1,87 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "tui",
+  "remoteCache": {
+    "enabled": true
+  },
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{coverage,coverage/**}",
+        "!{dist,dist/**}",
+        "!{.turbo,.turbo/**}",
+        "!{**/*.test.ts,**/*.test.tsx,**/*.spec.ts,**/*.spec.tsx}"
+      ],
+      "outputs": ["dist/**", "build/**", ".next/**", "storybook-static/**"],
+      "env": ["NODE_ENV"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{coverage,coverage/**}",
+        "!{dist,dist/**}",
+        "!{.turbo,.turbo/**}"
+      ],
+      "outputs": ["coverage/**"],
+      "env": ["NODE_ENV"]
+    },
+    "test:watch": {
+      "cache": false,
+      "persistent": true
+    },
+    "test:coverage": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{coverage,coverage/**}",
+        "!{dist,dist/**}",
+        "!{.turbo,.turbo/**}"
+      ],
+      "outputs": ["coverage/**"],
+      "env": ["NODE_ENV"]
+    },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{coverage,coverage/**}",
+        "!{dist,dist/**}",
+        "!{.turbo,.turbo/**}"
+      ],
+      "env": ["NODE_ENV"]
+    },
+    "lint": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{coverage,coverage/**}",
+        "!{dist,dist/**}",
+        "!{.turbo,.turbo/**}"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{coverage,coverage/**}",
+        "!{dist,dist/**}",
+        "!{.turbo,.turbo/**}"
+      ],
+      "outputs": ["*.tsbuildinfo", "**/*.tsbuildinfo"]
+    },
+    "clean": {
+      "cache": false,
+      "inputs": []
+    }
+  },
+  "globalDependencies": ["**/.env.*local", "**/.env"],
+  "globalEnv": ["NODE_ENV", "CI", "VERCEL", "npm_lifecycle_event"]
+} 

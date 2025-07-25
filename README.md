@@ -1,177 +1,244 @@
-# Satellite Simulation Monorepo
+# Satellite Simulator - Enhanced with Turborepo
 
-A real-time satellite simulation application with a 3D Earth visualization, live telemetry, and comprehensive controls. Built as a modern monorepo with separate frontend and backend applications that communicate seamlessly via WebSocket.
+A comprehensive satellite simulation and telemetry platform built with modern TypeScript, React, and Node.js, now optimized with Turborepo for superior build performance and deployment efficiency.
 
-## Architecture
+## 🚀 New Features (Turborepo Migration)
 
-This project is structured as a monorepo with three main packages:
+### Performance Improvements
+- **Parallel Execution**: All tasks run in parallel across packages
+- **Smart Caching**: Intelligent caching prevents unnecessary rebuilds
+- **Incremental Builds**: Only rebuilds what has changed
+- **Remote Caching**: Share cache across team members (when configured)
 
-- **`apps/frontend`** - React/TypeScript application with 3D globe visualization
-- **`apps/backend`** - Node.js/Express server with satellite simulation engine
-- **`packages/shared`** - Shared TypeScript types and constants
+### Enhanced Deployment
+- **Workspace Pruning**: Deploy only necessary dependencies
+- **Multi-stage Dockerfiles**: Optimized container builds
+- **Deployment Scripts**: Automated deployment with `turbo prune`
+- **Reduced Bundle Size**: Significantly smaller deployment artifacts
 
-## Features
+### Developer Experience
+- **Unified Commands**: Single commands for complex operations
+- **Visual Progress**: Terminal UI for better task visibility
+- **Type Safety**: Enhanced TypeScript checking across workspace
+- **Hot Reloading**: Improved development server performance
 
-### Frontend (React + TypeScript)
-- **3D Earth Visualization** - Interactive globe using Globe.gl and Three.js
-- **Live Telemetry Display** - Real-time satellite data updates
-- **Simulation Controls** - Time scale, update rate, and failure injection
-- **Satellite Fleet Management** - Multiple satellite tracking and selection
-- **Orbital Path Visualization** - Dynamic satellite trajectory display
+## 📦 Package Structure
 
-### Backend (Node.js + TypeScript)
-- **Satellite Simulation Engine** - Physics-based orbital mechanics
-- **Real-time WebSocket Communication** - Live data streaming
-- **TLE (Two-Line Element) Processing** - Accurate satellite positioning
-- **Failure Simulation** - Power, thermal, and communication failures
-- **RESTful API** - Simulation state management
-
-### Shared Package
-- **TypeScript Definitions** - Shared types and interfaces
-- **Constants** - Satellite data and configuration
-- **WebSocket Event Types** - Strongly typed real-time communication
-
-## Quick Start
-
-### Prerequisites
-- Node.js 18+ 
-- Yarn (classic)
-
-### Setup
-```bash
-# Clone and setup
-git clone <your-repo>
-cd sim-sat
-./setup.sh
-
-# Or manually:
-yarn install
-yarn workspace @sim-sat/shared build
-```
-
-### Development
-```bash
-# Start both frontend and backend
-yarn dev
-
-# Or individually:
-yarn dev:frontend  # Frontend on port 3000
-yarn dev:backend   # Backend on port 3001
-```
-
-### Build for Production
-```bash
-yarn build
-```
-
-## Usage
-
-1. **Start the applications** with `yarn dev`
-2. **Open your browser** to `http://localhost:3000`
-3. **Interact with the simulation:**
-   - Select satellites from the fleet panel
-   - Adjust time scale and update rate
-   - Toggle orbital path visualization
-   - Follow satellites with the camera
-   - Inject system failures to test responses
-
-## Satellite Data
-
-The simulation includes several satellites with realistic TLE data:
-- **COSMOS-2543** - Russian navigation satellite
-- **STARLINK-1007** - SpaceX constellation satellite  
-- **LANDSAT-8** - Earth observation satellite
-- **WEATHER-SAT** - Meteorological satellite
-
-## API Endpoints
-
-### Backend API (port 3001)
-- `GET /health` - Health check
-- `GET /api/simulation/state` - Current simulation state
-
-### WebSocket Events
-- `telemetryUpdate` - Live satellite positions and telemetry
-- `simulationState` - Configuration and failure states
-- `frequencyUpdate` - Performance metrics
-
-## Development
-
-### Project Structure
 ```
 sim-sat/
 ├── apps/
-│   ├── frontend/          # React application
-│   │   ├── src/
-│   │   │   ├── components/
-│   │   │   ├── App.tsx
-│   │   │   └── App.css
-│   │   └── package.json
-│   └── backend/           # Node.js server
-│       ├── src/
-│       │   ├── index.ts
-│       │   └── simulator.ts
-│       └── package.json
+│   ├── frontend/          # @sim-sat/frontend - React application
+│   └── backend/           # @sim-sat/backend - Express.js API
 ├── packages/
-│   └── shared/            # Shared TypeScript definitions
-│       ├── src/
-│       │   ├── types.ts
-│       │   └── constants.ts
-│       └── package.json
-├── package.json           # Root workspace configuration
-└── setup.sh              # Setup script
+│   └── shared/            # @sim-sat/shared - Shared types and utilities
+├── scripts/
+│   ├── deploy-frontend.sh # Frontend deployment script
+│   ├── deploy-backend.sh  # Backend deployment script
+│   └── ci-cd.sh          # Complete CI/CD pipeline
+├── Dockerfile.frontend    # Optimized frontend container
+├── Dockerfile.backend     # Optimized backend container
+├── docker-compose.yml     # Multi-service setup
+└── turbo.json            # Turborepo configuration
 ```
 
-### Available Scripts
+## 🛠️ Development Commands
+
+### Quick Start
 ```bash
-yarn dev              # Start both apps
-yarn dev:frontend     # Start frontend only
-yarn dev:backend      # Start backend only
-yarn build            # Build all packages
-yarn lint             # Lint all packages
+# Install dependencies
+pnpm install
+
+# Start development servers (both frontend and backend)
+turbo dev
+
+# Start individual services
+turbo dev --filter=@sim-sat/frontend  # Frontend only
+turbo dev --filter=@sim-sat/backend   # Backend only
 ```
 
-### Tech Stack
-- **Frontend:** React, TypeScript, Vite, Globe.gl, Three.js, Socket.IO
-- **Backend:** Node.js, Express, TypeScript, Socket.IO, satellite.js
-- **Build:** Yarn Workspaces, TypeScript, ESLint
+### Building
+```bash
+# Build all packages
+turbo build
 
-## Key Features Showcase
+# Build specific packages
+turbo build --filter=@sim-sat/frontend
+turbo build --filter=@sim-sat/backend
+turbo build --filter=@sim-sat/shared
+```
 
-### Real-time Telemetry
-- Live orbital parameters (lat/lng/altitude/velocity)
-- Attitude control data (roll/pitch/yaw)
-- Power systems monitoring (battery/solar/voltage)
-- Thermal readings (core/solar panel/battery temps)
-- Communications status (signal strength/data rate)
+### Testing & Quality Assurance
+```bash
+# Run all tests
+turbo test
 
-### Interactive Controls
-- **Time Scale:** 0.1x to 100x simulation speed
-- **Update Rate:** 10-100 Hz refresh rate
-- **Camera Controls:** Follow mode and manual positioning
-- **Failure Injection:** Power, thermal, and communication failures
+# Run tests with coverage
+turbo test:coverage
 
-### Visual Features
-- **3D Earth Globe** with high-resolution textures
-- **Satellite Objects** with status-based coloring
-- **Orbital Paths** with animated trajectories
-- **Status Indicators** for satellite health
-- **Modern UI** with space-themed design
+# Run integration tests
+turbo test:integration
 
-## Contributing
+# Watch mode for development
+turbo test:watch
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
+# Lint all packages
+turbo lint
 
-## License
+# Type checking
+turbo typecheck
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+# Clean all build artifacts
+turbo clean
+```
 
-## Acknowledgments
+## 🚢 Deployment
 
-- **satellite.js** for orbital mechanics calculations
-- **Globe.gl** for 3D Earth visualization
-- **Three.js** for 3D graphics rendering
-- **Socket.IO** for real-time communication
+### Quick Deployment
+```bash
+# Deploy frontend (creates optimized build)
+pnpm deploy:frontend
+
+# Deploy backend
+pnpm deploy:backend
+
+# Deploy both
+pnpm deploy:build
+
+# Complete CI/CD pipeline
+./scripts/ci-cd.sh
+```
+
+### Docker Deployment
+```bash
+# Build optimized containers
+docker build -f Dockerfile.frontend -t sim-sat-frontend .
+docker build -f Dockerfile.backend -t sim-sat-backend .
+
+# Or use docker-compose
+docker-compose up --build
+```
+
+### Manual Deployment with Turbo Prune
+```bash
+# Create pruned workspace for frontend
+turbo prune --scope=@sim-sat/frontend --out-dir=deploy-frontend
+cd deploy-frontend && pnpm install && turbo build
+
+# Create pruned workspace for backend
+turbo prune --scope=@sim-sat/backend --out-dir=deploy-backend
+cd deploy-backend && pnpm install && turbo build
+```
+
+## 🎯 Key Benefits
+
+### For Developers
+- **Faster Builds**: Cache-aware builds skip unnecessary work
+- **Better DX**: Parallel execution and visual progress
+- **Type Safety**: Comprehensive TypeScript checking
+- **Hot Reloading**: Instant feedback during development
+
+### For DevOps
+- **Efficient CI/CD**: Only build what changed
+- **Smaller Deployments**: Pruned workspaces reduce artifact size
+- **Docker Optimization**: Multi-stage builds with workspace pruning
+- **Scalable Architecture**: Easy to add new packages and services
+
+### For Teams
+- **Remote Caching**: Share build cache across team members
+- **Consistent Builds**: Reproducible builds across environments
+- **Parallel Testing**: Run tests across packages simultaneously
+- **Dependency Management**: Automatic dependency ordering
+
+## 📊 Performance Metrics
+
+With Turborepo, you can expect:
+- **50-90%** faster CI/CD pipelines (cache hits)
+- **60-80%** smaller deployment artifacts (pruning)
+- **2-5x** faster local development builds
+- **Parallel execution** across all packages
+
+## 🔧 Configuration
+
+### Environment Variables
+```bash
+# Development
+NODE_ENV=development
+
+# Production Deployment
+CI_ENVIRONMENT=production
+DOCKER_REGISTRY=your-registry.com
+
+# Remote Caching (optional)
+TURBO_TOKEN=your-turbo-token
+TURBO_TEAM=your-team-id
+```
+
+### Turborepo Features
+- **Smart Caching**: Based on content hashing
+- **Parallel Execution**: Automatic task parallelization
+- **Dependency Ordering**: Intelligent build order
+- **Remote Caching**: Team-shared cache (when configured)
+
+## 📚 Migration Guide
+
+For detailed migration information, see [TURBOREPO_MIGRATION.md](./TURBOREPO_MIGRATION.md).
+
+### Legacy Commands (still supported)
+```bash
+# Old way (still works)
+pnpm --filter @sim-sat/frontend dev
+
+# New way (recommended)
+turbo dev --filter=@sim-sat/frontend
+```
+
+## 🏗️ Architecture
+
+The monorepo follows a clear dependency hierarchy:
+```
+@sim-sat/frontend  ←--\
+                      └── @sim-sat/shared
+@sim-sat/backend   ←--/
+```
+
+### Package Responsibilities
+- **@sim-sat/shared**: Types, constants, utilities
+- **@sim-sat/frontend**: React application with 3D visualization
+- **@sim-sat/backend**: Express.js API with Socket.IO
+
+## 🤝 Contributing
+
+1. Install dependencies: `pnpm install`
+2. Start development: `turbo dev`
+3. Make changes and test: `turbo test`
+4. Check types and lint: `turbo typecheck && turbo lint`
+5. Build to verify: `turbo build`
+
+## 📈 Monitoring
+
+### Cache Performance
+```bash
+# View cache statistics
+turbo build --summarize
+
+# Force rebuild (bypass cache)
+turbo build --force
+
+# View what would run
+turbo build --dry-run
+```
+
+### Build Analysis
+- Monitor build times in CI/CD
+- Track cache hit rates
+- Analyze bundle sizes in deployment artifacts
+
+## 🔗 Links
+
+- **Turborepo Docs**: https://turbo.build/docs
+- **pnpm Workspace**: https://pnpm.io/workspaces
+- **Docker Multi-stage**: https://docs.docker.com/develop/dev-best-practices/
+
+---
+
+**Built with ❤️ using Turborepo, TypeScript, React, and Node.js**
