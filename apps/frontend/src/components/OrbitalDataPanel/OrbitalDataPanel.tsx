@@ -1,5 +1,4 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import type { SatelliteData } from '@sim-sat/shared';
@@ -41,17 +40,15 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
   };
 
   return (
-    <div className="p-4 flex flex-col space-y-4">
+    <div className="space-y-2">
       {/* Orbital Parameters */}
       {satellite?.orbitalParameters && (
-        <Card className="bg-card border-border">
-          <CardHeader className="pb-3">
-            <CardTitle className="font-mono text-sm font-normal uppercase tracking-wider flex items-center">
+        <div className="border-b border-border p-3">
+            <div className="font-mono text-sm font-normal uppercase tracking-wider flex items-center px-3">
               <IconWorldCheck size={16} className="mr-2" />
               ORBITAL PARAMETERS
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
+            </div>
+          <div className="space-y-3 px-3 pt-2">
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="space-y-1">
                 <span className="text-muted-foreground font-mono">Inclination</span>
@@ -107,20 +104,18 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* Current Anomaly Angles */}
       {satellite?.orbitalParameters && (
-        <Card className="bg-card border-border">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-foreground font-mono font-normal text-xs uppercase tracking-wider flex items-center">
+        <div className="border-b border-border p-3">
+            <div className="text-foreground font-mono font-normal text-xs uppercase tracking-wider flex items-center px-3">
               <IconRotate size={14} className="mr-2" />
               ANOMALY ANGLES
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
+            </div>
+          <div className="space-y-2 px-3 pt-2">
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground font-mono text-xs">True Anomaly</span>
               <Badge variant="outline" className="border-primary text-primary font-mono text-xs">
@@ -139,20 +134,18 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
                 {safeFixed(satellite.orbitalParameters.meanAnomalyCurrent, 4)}°
               </Badge>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* Current Position */}
       {satellite && (
-        <Card className="bg-card border-border">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-foreground font-mono font-normal text-xs uppercase tracking-wider flex items-center">
+        <div className="border-b border-border p-3">
+            <div className="text-foreground font-mono font-normal text-xs uppercase tracking-wider flex items-center px-3">
               <IconGlobe size={14} className="mr-2" />
               CURRENT POSITION
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
+            </div>
+          <div className="space-y-2 px-3 pt-2">
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground font-mono text-xs">Latitude</span>
               <Badge variant="outline" className="border-border text-foreground font-mono text-xs">
@@ -177,27 +170,19 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
                 {safeFixed((satellite.velocity?.magnitude ?? 0) * 3.6, 2)} km/h
               </Badge>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
-
-      {/* System Frequency */}
-      {/* <FrequencyDisplay frequencyData={frequencyData} /> */}
-
-      {/* TLE Manager */}
-      {/* <TLEManager socket={socket} /> */}
 
       {/* System Failures */}
       <div className="mt-auto">
-        <Card className="bg-card border-border">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-foreground font-mono font-normal text-xs uppercase tracking-wider flex items-center">
+        <div className="p-3">
+            <div className="text-foreground font-mono font-normal text-xs uppercase tracking-wider flex items-center px-3">
               <IconTarget size={14} className="mr-2" />
               SYSTEM FAILURES
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
+            </div>
+          <div className="px-3">
+            <div className="space-y-2 pt-3">
               {[
                 { key: 'power', label: 'Power System', icon: '⚡' },
                 { key: 'thermal', label: 'Thermal', icon: '🌡️' },
@@ -220,8 +205,8 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
                 </button>
               ))}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );

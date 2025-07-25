@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
 import { Button } from '@/components/ui/button';
 import { VisxSparkline } from '../charts/Sparkline';
 import type { SatelliteData } from '@sim-sat/shared';
@@ -177,33 +175,33 @@ const TelemetryPanelComponent: React.FC<LiveTelemetryPanelProps> = ({ satellite,
 
   if (!satellite) {
     return (
-      <div className="p-4 space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-             TELEMETRY
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-center text-muted-foreground">
-              No satellite selected
+      <div className="p-4">
+        <div className="border-b border-border pb-3">
+          <div className="p-3">
+            <div className="text-sm font-medium text-muted-foreground">
+              TELEMETRY
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
+        <div className="p-3">
+          <div className="text-center text-muted-foreground">
+            No satellite selected
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="p-4 space-y-2">
+    <div className="space-y-2">
       {/* Header */}
-      <Card>
-        <CardHeader className="p-3">
+      <div className="border-b border-border p-3">
+        <div className="p-3">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-medium text-foreground flex items-center">
+            <div className="text-sm font-medium text-foreground flex items-center">
               <span className="w-2 h-2 bg-primary rounded-full mr-2 animate-pulse"></span>
               TELEMETRY CONTROLS
-            </CardTitle>
+            </div>
             <div className="flex items-center space-x-1">
               <Button
                 variant="ghost"
@@ -230,18 +228,16 @@ const TelemetryPanelComponent: React.FC<LiveTelemetryPanelProps> = ({ satellite,
           <div className="text-xs text-muted-foreground">
             {satellite.name} • {history.length} points
           </div>
-        </CardHeader>
-      </Card>
+        </div>
+      </div>
 
       {/* Power System */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs font-medium text-foreground flex items-center">
-            <IconBattery size={14} className="mr-2" />
-            POWER SYSTEM
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <div className="border-b border-border p-3">
+        <div className="text-xs font-medium text-foreground flex items-center px-3">
+          <IconBattery size={14} className="mr-2" />
+          POWER SYSTEM
+        </div>
+        <div className="space-y-3 px-3 pt-2">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-lg font-bold text-foreground">
@@ -289,18 +285,16 @@ const TelemetryPanelComponent: React.FC<LiveTelemetryPanelProps> = ({ satellite,
               lineWidth={1}
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Thermal System */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs font-medium text-foreground flex items-center">
+      <div className="border-b border-border p-3">
+          <div className="text-xs font-medium text-foreground flex items-center px-3">
             <IconThermometer size={14} className="mr-2" />
             THERMAL SYSTEM
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+          </div>
+        <div className="space-y-3 px-3 pt-2">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-lg font-bold text-foreground">
@@ -348,18 +342,16 @@ const TelemetryPanelComponent: React.FC<LiveTelemetryPanelProps> = ({ satellite,
               lineWidth={1}
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Communications */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs font-medium text-foreground flex items-center">
+      <div className="border-b border-border p-3">
+          <div className="text-xs font-medium text-foreground flex items-center px-3">
             <IconWifi size={14} className="mr-2" />
             COMMUNICATIONS
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+          </div>
+        <div className="space-y-3 px-3 pt-2">
           <div className="flex items-center justify-between">
                           <div>
                 <div className="text-lg font-bold text-foreground">
@@ -391,18 +383,16 @@ const TelemetryPanelComponent: React.FC<LiveTelemetryPanelProps> = ({ satellite,
               lineWidth={1}
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Attitude Control */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs font-medium text-foreground flex items-center">
+      <div className="border-b border-border p-3">
+          <div className="text-xs font-medium text-foreground flex items-center px-3">
             <IconActivity size={14} className="mr-2" />
             ATTITUDE CONTROL
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+          </div>
+        <div className="space-y-3 px-3 pt-2">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-lg font-bold text-foreground">
@@ -450,18 +440,16 @@ const TelemetryPanelComponent: React.FC<LiveTelemetryPanelProps> = ({ satellite,
               lineWidth={1}
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Orbital Mechanics */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs font-medium text-foreground flex items-center">
+      <div className="border-b border-border p-3">
+          <div className="text-xs font-medium text-foreground flex items-center px-3">
             <IconRocket size={14} className="mr-2" />
             ORBITAL MECHANICS
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+          </div>
+        <div className="space-y-3 px-3 pt-2">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-lg font-bold text-foreground">
@@ -493,8 +481,8 @@ const TelemetryPanelComponent: React.FC<LiveTelemetryPanelProps> = ({ satellite,
               lineWidth={1}
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 };

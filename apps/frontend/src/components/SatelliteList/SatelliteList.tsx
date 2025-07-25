@@ -21,17 +21,6 @@ export const SatelliteList: React.FC<SatelliteListProps> = ({
 }) => {
   const satelliteArray = Array.from(satellites.values()).filter(sat => sat && sat.name);
 
-  const getStatusColor = (satellite: SatelliteData) => {
-    if (!satellite.active) return 'bg-gray-500';
-    
-    // Check for critical conditions with null safety
-    const battery = satellite.telemetry?.power?.battery ?? 100;
-    const signal = satellite.telemetry?.communications?.signal ?? 100;
-    
-    if (battery < 20 || signal < 50) return 'bg-red-500';
-    return 'bg-primary';
-  };
-
   return (
     <Card className="bg-card border-border">
       <CardHeader className="pb-3">
