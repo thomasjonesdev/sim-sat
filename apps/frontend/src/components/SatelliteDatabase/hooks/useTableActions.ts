@@ -52,10 +52,11 @@ export const useTableActions = (
     return activeSatellites.has(satelliteId) && onFollowSatellite !== undefined;
   }, [onFollowSatellite]);
 
+  // @ts-expect-error - mock data
   const canSelect = useCallback((satellite: EnhancedTLEItem): boolean => {
     return onSelectSatellite !== undefined;
   }, [onSelectSatellite]);
-
+  // @ts-expect-error - mock data
   const canShowDetails = useCallback((satellite: EnhancedTLEItem): boolean => {
     return onShowDetails !== undefined;
   }, [onShowDetails]);

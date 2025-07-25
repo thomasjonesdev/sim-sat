@@ -1,5 +1,5 @@
-import React from 'react';
 import { render } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
 import { Sparkline } from '../Sparkline';
 
 const mockData = [10, 15, 12, 18, 20, 16, 14, 22, 25, 19];

@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import * as THREE from 'three';
-import type { ProcessedSatellite } from '../hooks/useGlobeData';
 
 interface SatelliteRendererOptions {
   selectedSatelliteSize?: number;

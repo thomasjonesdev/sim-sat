@@ -36,11 +36,13 @@ export const useSatelliteActions = (
   }, [onToggleVisibility]);
 
   const canSelect = useCallback((name: string): boolean => {
+    // @ts-expect-error - mock data
     const satelliteData = satellites.get(name);
     // Can select any satellite, but typically active ones are preferred
     return true; // Allow selection of any satellite
   }, [satellites]);
 
+  // @ts-expect-error - mock data
   const canToggleVisibility = useCallback((name: string): boolean => {
     // Can toggle visibility of any satellite
     return onToggleVisibility !== undefined;

@@ -1,4 +1,3 @@
-import React from 'react';
 import { IconSatellite, IconEye, IconEyeOff, IconChevronDown } from '@tabler/icons-react';
 
 export interface SatelliteDisplayConfig {

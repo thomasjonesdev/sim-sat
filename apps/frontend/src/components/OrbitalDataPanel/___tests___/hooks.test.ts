@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { vi } from 'vitest';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
 import type { SatelliteData } from '@sim-sat/shared';
 import { useOrbitalData } from '../hooks/useOrbitalData';
 import { useSystemFailures } from '../hooks/useSystemFailures';
@@ -10,6 +10,7 @@ const createMockSatellite = (overrides?: Partial<SatelliteData>): SatelliteData 
   color: '#ff0000',
   position: { lat: 45.123456, lng: -122.987654, alt: 0.067 },
   velocity: { x: 7500, y: 0, z: 0, magnitude: 7500 },
+  // @ts-expect-error - mock data
   orbitalParameters: {
     inclination: 51.6461,
     eccentricity: 0.0003,

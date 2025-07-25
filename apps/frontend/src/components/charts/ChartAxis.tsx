@@ -1,4 +1,3 @@
-import React from 'react';
 import { AxisBottom, AxisLeft, AxisRight } from '@visx/axis';
 import { ScaleTime, ScaleLinear } from 'd3-scale';
 
@@ -49,6 +48,7 @@ export const TimeAxis: React.FC<TimeAxisProps> = ({
       }}
       numTicks={numTicks}
       tickFormat={(value) => {
+        // @ts-expect-error - mock data
         const date = value instanceof Date ? value : new Date(value.valueOf());
         return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       }}

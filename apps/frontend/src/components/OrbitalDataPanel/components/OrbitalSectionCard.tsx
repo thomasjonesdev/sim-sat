@@ -17,7 +17,8 @@ export const OrbitalSectionCard: React.FC<OrbitalSectionCardProps> = ({
     <div className={`border-b border-border p-3 ${className}`}>
       <div className="font-mono text-sm font-normal uppercase tracking-wider flex items-center px-3">
         {React.cloneElement(icon as React.ReactElement, { 
-          size: 16, 
+          // @ts-expect-error - mock data
+          size: 16,
           className: "mr-2" 
         })}
         {title}

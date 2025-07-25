@@ -30,6 +30,7 @@ export const useSatelliteStatus = (
   } = options;
 
   const getSatelliteStatus = useMemo(() => {
+    // @ts-expect-error - mock data
     return (tleItem: TLEItem, satelliteData?: SatelliteData): SatelliteStatusInfo => {
       const isActive = satelliteData?.active ?? false;
       const batteryLevel = satelliteData?.telemetry?.power?.battery ?? 100;

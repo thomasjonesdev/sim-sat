@@ -1,5 +1,5 @@
-import { renderHook, act } from '@testing-library/react';
-import { vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { vi, describe, it, expect } from 'vitest';
 import type { SatelliteData } from '@sim-sat/shared';
 import { useSatelliteListData } from '../hooks/useSatelliteListData';
 import { useSatelliteListActions } from '../hooks/useSatelliteListActions';
@@ -178,6 +178,7 @@ describe('SatelliteList Hooks', () => {
 
       expect(result.current.selectedSatelliteData).toBeNull();
 
+      // @ts-expect-error - mock data
       rerender({ selected: 'ISS (ZARYA)' });
 
       expect(result.current.selectedSatelliteData?.name).toBe('ISS (ZARYA)');

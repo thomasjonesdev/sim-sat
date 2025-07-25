@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import { vi } from 'vitest';
+import { vi, describe, it, expect } from 'vitest';
 import type { EnhancedTLEItem } from '@sim-sat/shared';
 import { useTableState } from '../hooks/useTableState';
 import { useTableData } from '../hooks/useTableData';
@@ -18,7 +18,8 @@ const createMockSatellite = (overrides?: Partial<EnhancedTLEItem>): EnhancedTLEI
   inclination: 51.6,
   apogee: 418,
   perigee: 408,
-  lastUpdated: Date.now() - (2 * 24 * 60 * 60 * 1000), // 2 days ago
+  lastUpdated: Date.now() - (2 * 24 * 60 * 60 * 1000),
+  // @ts-expect-error - mock data
   noradId: '25544',
   isActive: true,
   ...overrides

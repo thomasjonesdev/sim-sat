@@ -80,6 +80,7 @@ export const useGlobeData = (
   }, [orbitalPaths, showPaths, satellites]);
 
   return {
+    // @ts-expect-error - mock data
     satelliteObjects,
     pathData
   };

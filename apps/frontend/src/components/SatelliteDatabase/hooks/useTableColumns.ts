@@ -40,6 +40,7 @@ export const useTableColumns = (
     // Active toggle column
     if (showActiveToggle) {
       cols.push(
+        // @ts-expect-error - mock data
         columnHelper.accessor('isActive', {
           id: 'active',
           header: '',

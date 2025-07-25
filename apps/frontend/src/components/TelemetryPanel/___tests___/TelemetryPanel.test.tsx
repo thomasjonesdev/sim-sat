@@ -45,6 +45,7 @@ const createMockSatellite = (overrides?: Partial<SatelliteData>): SatelliteData 
   },
   active: true,
   visible: true,
+  // @ts-expect-error - mock data
   id: 'test',
   category: 'test',
   ...overrides

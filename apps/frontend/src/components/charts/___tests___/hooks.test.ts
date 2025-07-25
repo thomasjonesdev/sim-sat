@@ -1,4 +1,5 @@
 import { renderHook } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
 import { useChartDimensions } from '../hooks/useChartDimensions';
 import { useChartScales, useDualAxisScales, DataPoint } from '../hooks/useChartScales';
 

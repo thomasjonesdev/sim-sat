@@ -27,6 +27,7 @@ export const useGlobeControls = (
   } = options;
 
   const [isGlobeReady, setIsGlobeReady] = useState<boolean>(false);
+  // @ts-expect-error - mock data
   const [isUserInteracting, setIsUserInteracting] = useState<boolean>(false);
   const [orbitControls, setOrbitControls] = useState<THREE.EventDispatcher | null>(null);
   

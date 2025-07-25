@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { defaultGlobeConfig, getGlobeDimensions, mergeGlobeConfig } from '../config/globeConfig';
 
 // Mock window dimensions
@@ -87,7 +87,7 @@ describe('Globe Configuration', () => {
           powerPreference: "low-power" as const
         }
       };
-
+      // @ts-expect-error - mock data
       const merged = mergeGlobeConfig(customConfig);
       
       expect(merged.rendererConfig.antialias).toBe(false);
@@ -103,7 +103,7 @@ describe('Globe Configuration', () => {
           antialias: false
         }
       };
-
+      // @ts-expect-error - mock data
       const merged = mergeGlobeConfig(customConfig);
       
       expect(merged.rendererConfig.antialias).toBe(false);

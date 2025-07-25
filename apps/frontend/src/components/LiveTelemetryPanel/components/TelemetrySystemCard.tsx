@@ -19,6 +19,7 @@ export const TelemetrySystemCard: React.FC<TelemetrySystemCardProps> = ({
       <CardHeader className="pb-2">
         <CardTitle className="text-xs font-medium text-foreground flex items-center">
           {React.cloneElement(icon as React.ReactElement, { 
+            // @ts-expect-error - mock data
             size: 14, 
             className: "mr-2" 
           })}

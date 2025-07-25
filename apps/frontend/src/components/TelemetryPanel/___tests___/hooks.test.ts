@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import { vi } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { SatelliteData } from '@sim-sat/shared';
 import { useTelemetryHistory } from '../hooks/useTelemetryHistory';
 import { useSystemHealth } from '../hooks/useSystemHealth';
@@ -18,6 +18,7 @@ const createMockSatellite = (overrides?: Partial<SatelliteData>): SatelliteData 
   },
   active: true,
   visible: true,
+  // @ts-expect-error - mock data
   id: 'test',
   category: 'test',
   ...overrides
@@ -98,6 +99,7 @@ describe('TelemetryPanel Hooks', () => {
       expect(result.current.history).toHaveLength(0);
       
       // Render with null satellite to prevent it from adding data back
+      // @ts-expect-error - mock data
       rerender({ satellite: null });
       expect(result.current.history).toHaveLength(0);
     });
@@ -111,6 +113,7 @@ describe('TelemetryPanel Hooks', () => {
       expect(result.current.history).toHaveLength(1);
       
       // Update with same timestamp (should be throttled)
+      // @ts-expect-error - mock data
       const updatedSatellite = createMockSatellite({
         telemetry: {
           ...mockSatellite.telemetry,

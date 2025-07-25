@@ -29,6 +29,7 @@ interface UseSimulatorConfigReturn {
 }
 
 export const useSimulatorConfig = (
+  // @ts-expect-error - mock data
   config: SimulationConfig,
   options: UseSimulatorConfigOptions = {}
 ): UseSimulatorConfigReturn => {

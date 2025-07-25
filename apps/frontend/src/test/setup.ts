@@ -1,4 +1,4 @@
-import { expect, vi } from 'vitest';
+import { vi } from 'vitest';
 import '@testing-library/jest-dom'
 
 // Mock WebGL and Three.js related APIs that don't exist in jsdom

@@ -1,5 +1,4 @@
 import React from 'react';
-import { OrbitalSectionCard } from './OrbitalSectionCard';
 import { useSystemFailures } from '../hooks/useSystemFailures';
 import { systemFailuresConfig } from '../config/orbitalConfig';
 

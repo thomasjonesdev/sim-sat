@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import { vi } from 'vitest';
+import { vi, describe, beforeEach, it, expect } from 'vitest';
 import type { SimulationConfig } from '@sim-sat/shared';
 import { useSimulatorConfig } from '../hooks/useSimulatorConfig';
 import { useFailureManagement } from '../hooks/useFailureManagement';

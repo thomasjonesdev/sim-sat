@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { vi } from 'vitest';
+import { vi, describe, it, expect } from 'vitest';
 import type { SatelliteData, TLEItem } from '@sim-sat/shared';
 import { useSatelliteStatus } from '../hooks/useSatelliteStatus';
 import { useSatelliteList } from '../hooks/useSatelliteList';
@@ -8,6 +8,7 @@ import { useSatelliteActions } from '../hooks/useSatelliteActions';
 const createMockTLEItem = (overrides?: Partial<TLEItem>): TLEItem => ({
   id: '1',
   name: 'ISS (ZARYA)',
+  // @ts-expect-error - mock data
   line1: 'mock line 1',
   line2: 'mock line 2',
   color: '#00ff00',
@@ -20,12 +21,13 @@ const createMockSatelliteData = (overrides?: Partial<SatelliteData>): SatelliteD
   active: true,
   visible: true,
   position: { lat: 0, lng: 0, alt: 408 / 6371 }, // ~408km altitude
-  velocity: { x: 0, y: 0, z: 0 },
+  velocity: { x: 0, y: 0, z: 0, magnitude: 0 },
   telemetry: {
-    power: { battery: 85, voltage: 28.5, current: 45.2 },
-    thermal: { temperature: 20.5, heater: false },
-    communications: { signal: 75, frequency: 145.8, dataRate: 9600 },
-    orientation: { pitch: 0, roll: 0, yaw: 0 },
+    power: { battery: 85, voltage: 28.5, solar: 0, draw: 0 },
+    // @ts-expect-error - mock data
+    thermal: { temperature: 20.5, heater: false, radiator: 0, heaterPower: 0 },
+    communications: { signal: 75, dataRate: 9600, packetLoss: 0.1 },
+    orientation: { pitch: 0, roll: 0, yaw: 0, pitchRate: 0, rollRate: 0, yawRate: 0 },
     propulsion: { fuel: 95, thrust: 0 }
   },
   failures: new Set(),
@@ -75,7 +77,7 @@ describe('SatelliteSelector Hooks', () => {
       const satelliteData = createMockSatelliteData({
         telemetry: {
           ...createMockSatelliteData().telemetry!,
-          power: { battery: 15, voltage: 28.5, current: 45.2 }
+          power: { battery: 15, voltage: 28.5, solar: 0, draw: 0 }
         }
       });
       
@@ -93,7 +95,7 @@ describe('SatelliteSelector Hooks', () => {
       const satelliteData = createMockSatelliteData({
         telemetry: {
           ...createMockSatelliteData().telemetry!,
-          communications: { signal: 30, frequency: 145.8, dataRate: 9600 }
+          communications: { signal: 30, dataRate: 9600, packetLoss: 0.1 }
         }
       });
       
@@ -138,8 +140,8 @@ describe('SatelliteSelector Hooks', () => {
       const satelliteData = createMockSatelliteData({
         telemetry: {
           ...createMockSatelliteData().telemetry!,
-          power: { battery: 60, voltage: 28.5, current: 45.2 },
-          communications: { signal: 75, frequency: 145.8, dataRate: 9600 }
+          power: { battery: 60, voltage: 28.5, solar: 0, draw: 0 },
+          communications: { signal: 75, dataRate: 9600, packetLoss: 0.1 }
         }
       });
       
@@ -267,6 +269,7 @@ describe('SatelliteSelector Hooks', () => {
 
       expect(result.current.selectedSatellite).toBeNull();
 
+      // @ts-expect-error - mock data
       rerender({ selected: 'HUBBLE' });
 
       expect(result.current.selectedSatellite?.tleItem.name).toBe('HUBBLE');

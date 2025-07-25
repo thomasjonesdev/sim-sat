@@ -32,7 +32,7 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
 
   // Custom hooks for different concerns
-  const { globeMaterial, isShaderReady, updateGlobeRotation } = useGlobeShader(sunPosition);
+  const { globeMaterial, updateGlobeRotation } = useGlobeShader(sunPosition);
   
   const { isGlobeReady, isUserInteracting, initializeControls } = useGlobeControls({
     userInteractionTimeoutMs: 3000,
