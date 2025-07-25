@@ -143,7 +143,7 @@ describe('System Integration Tests', () => {
       const createResult = simulator.createTLE(mockTLEData);
       expect(createResult).toHaveProperty('success');
 
-      // Then update it
+      // Then update it with the same id
       const updateData = {
         id: 'test-id',
         name: 'UPDATED SATELLITE NAME',
@@ -169,13 +169,11 @@ describe('System Integration Tests', () => {
 
   describe('Simulation State Management Integration', () => {
     it('should maintain state consistency across operations', async () => {
-      // Initial state
       const initialState = simulator.getState();
       expect(initialState.config.isRunning).toBeDefined();
       expect(initialState.satellites).toBeInstanceOf(Map);
       expect(initialState.failures).toBeInstanceOf(Set);
 
-      // Modify state through various operations
       simulator.setTimeScale(5);
       simulator.selectSatellite('ISS (ZARYA)');
       simulator.injectFailure('power');
@@ -187,7 +185,6 @@ describe('System Integration Tests', () => {
       expect(modifiedState.failures.has('power')).toBe(true);
       expect(modifiedState.config.showPaths).toBe(true);
 
-      // Reset and verify
       simulator.resetSimulation();
       const resetState = simulator.getState();
       expect(resetState.failures.size).toBe(0);
@@ -195,7 +192,7 @@ describe('System Integration Tests', () => {
     });
 
     it('should handle concurrent operations safely', async () => {
-      // Simulate multiple rapid operations
+
       const operations = [
         () => simulator.setTimeScale(Math.random() * 10),
         () => simulator.setUpdateRate(Math.random() * 100),
@@ -218,18 +215,15 @@ describe('System Integration Tests', () => {
 
   describe('TLE Update Integration', () => {
     it('should integrate TLE updater with simulator', async () => {
-      // Mock successful TLE update
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
         text: vi.fn().mockResolvedValue('ISS\n1 25544U\n2 25544')
       });
       global.fetch = mockFetch;
 
-      // Test TLE update through simulator
       const updateResult = await simulator.updateTLEs();
       expect(typeof updateResult).toBe('boolean');
 
-      // Test TLE age checking
       expect(() => {
         simulator.checkTLEAges();
       }).not.toThrow();
@@ -244,10 +238,8 @@ describe('System Integration Tests', () => {
       global.fetch = mockFetch;
 
       const updateResult = await simulator.updateTLEs();
-      // The mock always returns true, so we test that it returns a boolean
       expect(typeof updateResult).toBe('boolean');
 
-      // System should still be functional
       const state = simulator.getState();
       expect(state).toBeDefined();
       expect(simulator.isRunning()).toBeDefined();
@@ -256,12 +248,11 @@ describe('System Integration Tests', () => {
 
   describe('Socket.IO Integration', () => {
     it('should handle socket events without errors', () => {
-      // Test that socket event handlers can be called
+
       expect(() => {
         simulator.sendInitialDataToClient({ emit: vi.fn(), id: 'test' });
       }).not.toThrow();
 
-      // Test configuration changes
       simulator.setTimeScale(3);
       simulator.setUpdateRate(45);
       simulator.selectSatellite('ISS (ZARYA)');
@@ -273,17 +264,14 @@ describe('System Integration Tests', () => {
     });
 
     it('should handle broadcast operations', () => {
-      // Start simulation to trigger broadcasts
       simulator.start();
 
-      // Test telemetry data generation - using available methods
       expect(() => {
         const state = simulator.getState();
         expect(state.satellites).toBeDefined();
         expect(state.satellites.size).toBeGreaterThanOrEqual(0);
       }).not.toThrow();
 
-      // Test state broadcasts
       const state = simulator.getState();
       expect(state).toBeDefined();
       expect(state.satellites).toBeInstanceOf(Map);
@@ -295,7 +283,7 @@ describe('System Integration Tests', () => {
 
   describe('Error Recovery and Resilience', () => {
     it('should recover from initialization errors', async () => {
-      // Even if some initialization steps fail, system should still work
+      // Test Resilience
       expect(simulator.isRunning()).toBeDefined();
       expect(simulator.getState()).toBeDefined();
       
@@ -338,7 +326,6 @@ describe('System Integration Tests', () => {
     it('should handle rapid configuration changes', () => {
       const startTime = performance.now();
       
-      // Perform many operations rapidly
       for (let i = 0; i < 100; i++) {
         simulator.setTimeScale(i % 10 + 1);
         simulator.setUpdateRate(i % 50 + 10);
@@ -356,7 +343,6 @@ describe('System Integration Tests', () => {
       const endTime = performance.now();
       const duration = endTime - startTime;
       
-      // Should complete in reasonable time (less than 1 second)
       expect(duration).toBeLessThan(1000);
       
       // System should still be in valid state
@@ -367,14 +353,11 @@ describe('System Integration Tests', () => {
     });
 
     it('should handle large datasets', () => {
-      // Test with many satellites (if available)
       const state = simulator.getState();
       const satelliteCount = state.satellites.size;
       
-      // Should handle at least the default satellites
       expect(satelliteCount).toBeGreaterThanOrEqual(0);
       
-      // Test operations on all satellites
       state.satellites.forEach((satellite, name) => {
         expect(satellite.name).toBeDefined();
         expect(satellite.telemetry).toBeDefined();
@@ -385,8 +368,7 @@ describe('System Integration Tests', () => {
   describe('Data Consistency and Integrity', () => {
     it('should maintain data consistency across serialization', () => {
       const state = simulator.getState();
-      
-      // Test that state can be serialized and deserialized
+
       expect(() => {
         const serialized = JSON.stringify(state, (key, value) => {
           if (value instanceof Map) {

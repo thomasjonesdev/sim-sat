@@ -2,7 +2,7 @@
  * Satellite Simulator
  * 
  * Architecture:
- * - SatelliteSimulator.ts - Main coordinator
+ * - SatelliteSimulator.ts - Coordination
  * - TLEManager.ts - TLE data management  
  * - PositionCalculator.ts - Orbital mechanics
  * - TelemetryGenerator.ts - Telemetry simulation

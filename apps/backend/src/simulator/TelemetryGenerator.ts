@@ -5,8 +5,8 @@ import { SunPosition } from './PositionCalculator.js';
  * TelemetryGenerator - Simulates realistic satellite telemetry data
  * 
  * This class is responsible for:
- * - Generating realistic telemetry for satellite systems
- * - Simulating power systems (battery, solar panels, voltage)
+ * - Generating telemetry for satellite systems
+ * - Simulating power systems
  * - Modeling thermal behavior based on sunlight exposure
  * - Simulating attitude control system behavior
  * - Modeling communications signal quality
@@ -42,18 +42,18 @@ export class TelemetryGenerator {
       },
       power: { 
         battery: 85 + Math.random() * 10, // Start with 85-95% battery
-        solar: 0, // Will be calculated based on sunlight
+        solar: 0, // Will be calculated later based on sunlight
         voltage: 28.5 + (Math.random() - 0.5) * 1, // 28-29V nominal
         draw: 120 + (Math.random() - 0.5) * 20 // 110-130W nominal
       },
       thermal: { 
         core: 22 + (Math.random() - 0.5) * 4, // Room temperature start
-        solar: 0, // Will be calculated based on sunlight
+        solar: 0, // Will be calculated later based on sunlight
         battery: 28 + (Math.random() - 0.5) * 4 // Slightly warm battery
       },
       communications: { 
         signal: 95, // Start with good signal
-        dataRate: 2048, // 2 Kbps nominal
+        dataRate: 2048, // assuming2 Kbps nominal
         packetLoss: 0.1 // Low packet loss initially
       }
     };
@@ -81,7 +81,7 @@ export class TelemetryGenerator {
     let state = this.satelliteTelemetryStates.get(satelliteName);
     
     if (!state) {
-      // Initialize if not exists
+      // Init check
       const telemetry = this.initializeSatelliteTelemetry(satelliteName);
       state = this.satelliteTelemetryStates.get(satelliteName)!;
     }
@@ -91,7 +91,7 @@ export class TelemetryGenerator {
     const deltaTime = time - state.lastUpdate;
     const deltaMinutes = deltaTime / (1000 * 60); // Convert to minutes
 
-    // Skip very small delta times to prevent jitter
+    // Skip very small delta times to prevent crazy jitter
     if (deltaMinutes < 0.0001) {
       return telemetry;
     }
@@ -137,9 +137,9 @@ export class TelemetryGenerator {
     // - Solar radiation pressure
     // - Magnetic field interactions
     // - Thruster firing for station-keeping
-    // - Natural orbital motion and gravity gradient effects
+    // - Natural orbital motion and gravity effects
 
-    // More noticeable attitude changes for better visualization
+    // More noticeable attitude changes
     const baseChangeRate = 2.0; // degrees per minute base rate
     const maxChange = baseChangeRate * deltaMinutes;
     
@@ -148,7 +148,7 @@ export class TelemetryGenerator {
     const pitchDrift = (Math.random() - 0.5) * maxChange;
     const yawDrift = (Math.random() - 0.5) * maxChange;
     
-    // Add orbital motion effects (satellites naturally rotate due to gravity gradient)
+    // Add orbital motion effects (satellites naturally rotate)
     const orbitalRate = 0.25; // degrees per minute orbital rotation
     const orbitalDrift = orbitalRate * deltaMinutes;
     
@@ -361,10 +361,10 @@ export class TelemetryGenerator {
   }
 
   /**
-   * Check if satellite is in sunlight (simplified calculation)
+   * Check if satellite is in sunlight
    */
   private isInSunlight(satellitePosition: SatellitePosition, sunPosition: SunPosition): boolean {
-    // Simplified calculation - assumes Earth's shadow is cylindrical
+    // Simplified calculation
     const satLat = satellitePosition.lat * Math.PI / 180;
     const satLng = satellitePosition.lng * Math.PI / 180;
     const sunLat = sunPosition.lat * Math.PI / 180;

@@ -1,91 +1,99 @@
 import React from 'react';
 import type { SatelliteData } from '@sim-sat/shared';
-import { EARTH_RADIUS_KM } from '@sim-sat/shared';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { IconEye, IconEyeOff } from '@tabler/icons-react';
+import { Card, CardContent } from '@/components/ui/card';
+
+// Custom hooks
+import { useSatelliteListData } from './hooks/useSatelliteListData';
+import { useSatelliteListActions } from './hooks/useSatelliteListActions';
+
+// Components
+import { SatelliteListHeader } from './components/SatelliteListHeader';
+import { SatelliteListItem } from './components/SatelliteListItem';
+import { EmptyListState } from './components/EmptyListState';
+
+// Configuration
+import { defaultSatelliteListConfig } from './config/satelliteListConfig';
 
 interface SatelliteListProps {
   satellites: Map<string, SatelliteData>;
   selectedSatellite: string | null;
   onSelect: (name: string) => void;
   onToggleVisibility: (name: string, visible: boolean) => void;
+  showStats?: boolean;
+  showVisibilityControls?: boolean;
+  showAltitude?: boolean;
+  title?: string;
+  sortBy?: 'name' | 'altitude' | 'visibility';
+  sortOrder?: 'asc' | 'desc';
+  className?: string;
 }
 
-export const SatelliteList: React.FC<SatelliteListProps> = ({
+const SatelliteListComponent: React.FC<SatelliteListProps> = ({
   satellites,
   selectedSatellite,
   onSelect,
-  onToggleVisibility
+  onToggleVisibility,
+  showStats = false,
+  showVisibilityControls = true,
+  showAltitude = true,
+  title = 'SATELLITE FLEET',
+  sortBy = 'name',
+  sortOrder = 'asc',
+  className = ''
 }) => {
-  const satelliteArray = Array.from(satellites.values()).filter(sat => sat && sat.name);
+  // Data processing
+  const {
+    processedSatellites,
+    visibleCount,
+    totalCount
+  } = useSatelliteListData(satellites, selectedSatellite, {
+    sortBy,
+    sortOrder
+  });
+
+  // Actions handling
+  const {
+    handleSelect,
+    handleToggleVisibility
+  } = useSatelliteListActions({
+    onSelect,
+    onToggleVisibility
+  });
+
+  const config = defaultSatelliteListConfig;
 
   return (
-    <Card className="bg-card border-border">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-primary font-mono text-sm uppercase tracking-wider flex items-center">
-          <span className="w-2 h-2 bg-primary rounded-full mr-2 animate-pulse"></span>
-          SATELLITE FLEET
-        </CardTitle>
-        {selectedSatellite && (
-          <div className="text-xs text-primary font-mono mt-1">
-            SELECTED: {selectedSatellite}
-          </div>
+    <Card className={`${config.styling.card.container} ${className}`}>
+      <SatelliteListHeader
+        selectedSatellite={selectedSatellite}
+        visibleCount={visibleCount}
+        totalCount={totalCount}
+        showStats={showStats}
+        title={title}
+      />
+      
+      <CardContent className={config.styling.card.content}>
+        {processedSatellites.length === 0 ? (
+          <EmptyListState 
+            message="No satellites available"
+            showIcon={true}
+          />
+        ) : (
+          processedSatellites.map((item) => (
+            <SatelliteListItem
+              key={item.name}
+              item={item}
+              onSelect={handleSelect}
+              onToggleVisibility={handleToggleVisibility}
+              showVisibilityControl={showVisibilityControls}
+              showAltitude={showAltitude}
+            />
+          ))
         )}
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {satelliteArray.map((satellite) => (
-          <div 
-            key={satellite.name}
-            className={`p-3 rounded border transition-all duration-200 ${
-              satellite.name === selectedSatellite 
-                ? 'border-primary bg-primary/10 shadow-lg shadow-primary/20' 
-                : 'border-border bg-muted/50 hover:border-primary/50 hover:bg-muted/70'
-            } ${satellite.visible === false ? 'opacity-50' : ''}`}
-          >
-            <div className="flex items-center justify-between">
-              <div 
-                className="flex items-center space-x-2 cursor-pointer flex-1"
-                onClick={() => onSelect(satellite.name)}
-              >
-                <span 
-                  className="w-3 h-3 rounded-full border border-border/30 flex-shrink-0"
-                  style={{ backgroundColor: satellite.color }}
-                  title={`Satellite color: ${satellite.color}`}
-                ></span>
-                <span className="text-foreground font-mono text-sm">
-                  {satellite.name}
-                  {satellite.name === selectedSatellite && (
-                    <span className="ml-2 text-primary animate-pulse">➤</span>
-                  )}
-                </span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Badge variant="outline" className="border-border text-foreground font-mono text-xs">
-                  {((satellite.position?.alt ?? 0) * EARTH_RADIUS_KM).toFixed(0)}km
-                </Badge>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0 hover:bg-primary/20"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleVisibility(satellite.name, !(satellite.visible ?? true));
-                  }}
-                  title={satellite.visible !== false ? 'Hide satellite' : 'Show satellite'}
-                >
-                  {satellite.visible !== false ? (
-                    <IconEye className="h-3 w-3" />
-                  ) : (
-                    <IconEyeOff className="h-3 w-3" />
-                  )}
-                </Button>
-              </div>
-            </div>
-          </div>
-        ))}
       </CardContent>
     </Card>
   );
-}; 
+};
+
+// Memoize component to prevent unnecessary re-renders
+export const SatelliteList = React.memo(SatelliteListComponent); 

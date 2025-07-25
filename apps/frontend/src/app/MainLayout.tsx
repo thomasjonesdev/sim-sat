@@ -8,7 +8,7 @@ import type {
   TLEManagementState
 } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
-import { Sidebar } from '../components/layout/Sidebar/Sidebar';
+import { Sidebar } from './Sidebar';
 import { SimulatorControls } from '../components/SimulatorControls/SimulatorControls';
 import { SatelliteSelector } from '../components/SatelliteSelector/SatelliteSelector';
 import { DashboardPage } from './routes/DashboardPage';

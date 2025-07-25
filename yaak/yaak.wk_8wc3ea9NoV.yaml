@@ -1,0 +1,14 @@
+type: workspace
+model: workspace
+id: wk_8wc3ea9NoV
+createdAt: 2025-07-25T16:53:18.603004
+updatedAt: 2025-07-25T16:53:18.603005
+authentication: {}
+authenticationType: null
+description: ''
+headers: []
+name: SatSim Status
+encryptionKeyChallenge: null
+settingValidateCertificates: true
+settingFollowRedirects: true
+settingRequestTimeout: 0

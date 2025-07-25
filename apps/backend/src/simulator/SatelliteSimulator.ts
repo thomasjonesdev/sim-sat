@@ -109,8 +109,6 @@ export class SatelliteSimulator {
       this.startBackgroundTLEUpdates();
       console.log('Background TLE updates started');
       
-      console.log('Satellite Simulator initialization complete!');
-      
     } catch (error) {
       console.error('Failed to initialize simulator:', error);
       

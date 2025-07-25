@@ -8,29 +8,26 @@ interface SparklineProps {
   width?: number;
   height?: number;
   color?: string;
-  lineWidth?: number;
+  strokeWidth?: number;
   maxPoints?: number;
   className?: string;
 }
 
-export const VisxSparkline: React.FC<SparklineProps> = ({
+export const Sparkline: React.FC<SparklineProps> = ({
   data,
   width = 120,
   height = 30,
   color = '#a4d4a2',
-  lineWidth = 2,
+  strokeWidth = 2,
   maxPoints = 500,
   className = ''
 }) => {
-  // Limit data points for performance
-  const limitedData = useMemo(() => {
-    return data.slice(-maxPoints);
-  }, [data, maxPoints]);
-
-  // Create scales
-  const { xScale, yScale } = useMemo(() => {
+  // Process and scale data
+  const { pathData, hasData } = useMemo(() => {
+    const limitedData = data.slice(-maxPoints);
+    
     if (limitedData.length < 2) {
-      return { xScale: null, yScale: null };
+      return { pathData: [], hasData: false };
     }
 
     const minValue = Math.min(...limitedData);
@@ -47,47 +44,36 @@ export const VisxSparkline: React.FC<SparklineProps> = ({
       range: [height, 0], // Flip y-axis (SVG coordinates)
     });
 
-    return { xScale, yScale };
-  }, [limitedData, width, height]);
-
-  // Create path data
-  const pathData = useMemo(() => {
-    if (!xScale || !yScale || limitedData.length < 2) {
-      return [];
-    }
-
-    return limitedData.map((value, index) => ({
+    const pathData = limitedData.map((value, index) => ({
       x: xScale(index),
       y: yScale(value),
     }));
-  }, [limitedData, xScale, yScale]);
 
-  if (limitedData.length < 2 || !xScale || !yScale) {
-    return (
-      <svg width={width} height={height} className={className}>
+    return { pathData, hasData: true };
+  }, [data, maxPoints, width, height]);
+
+  return (
+    <svg width={width} height={height} className={className}>
+      {hasData ? (
+        <LinePath
+          data={pathData}
+          x={(d) => d.x}
+          y={(d) => d.y}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          fill="none"
+          curve={curveMonotoneX}
+          style={{
+            vectorEffect: 'non-scaling-stroke',
+          }}
+        />
+      ) : (
         <rect
           width={width}
           height={height}
           fill="transparent"
         />
-      </svg>
-    );
-  }
-
-  return (
-    <svg width={width} height={height} className={className}>
-      <LinePath
-        data={pathData}
-        x={(d) => d.x}
-        y={(d) => d.y}
-        stroke={color}
-        strokeWidth={lineWidth}
-        fill="none"
-        curve={curveMonotoneX}
-        style={{
-          vectorEffect: 'non-scaling-stroke', // Maintains consistent line width
-        }}
-      />
+      )}
     </svg>
   );
 }; 

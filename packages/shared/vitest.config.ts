@@ -20,8 +20,6 @@ export default defineConfig({
         'vitest.config.ts',
         'tsconfig.json',
         'package.json',
-        // Index files that are just re-exports (but we'll test these lightly)
-        // 'src/index.ts', - keeping this one since we have tests
         // Data files
         'src/data/satellite-database.json'
       ],

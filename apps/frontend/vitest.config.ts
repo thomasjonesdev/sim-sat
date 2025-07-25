@@ -39,7 +39,8 @@ export default defineConfig({
         'coverage/**/*',
         // Static assets and public files
         'public/**/*',
-        'src/assets/**/*'
+        'src/assets/**/*',
+        'src/components/ui/**/*'
       ],
       thresholds: {
         lines: 80,

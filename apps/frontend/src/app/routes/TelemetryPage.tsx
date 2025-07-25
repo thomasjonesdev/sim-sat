@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-import { VisxMultiLineChart } from '../../components/charts/MultiLineChart';
-import { VisxDualAxisChart } from '../../components/charts/DualAxisChart';
+import { MultiLineChart } from '../../components/charts/MultiLineChart';
+import { DualAxisChart } from '../../components/charts/DualAxisChart';
 import type { SatelliteData } from '@sim-sat/shared';
 import { 
   IconActivity, 
@@ -241,7 +241,7 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <CardTitle className="text-sm font-medium">Power System</CardTitle>
           </CardHeader>
           <CardContent>
-            <VisxDualAxisChart
+            <DualAxisChart
               data={chartData}
               leftAxis={{
                 key: 'battery',
@@ -266,7 +266,7 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <CardTitle className="text-sm font-medium">Thermal System</CardTitle>
           </CardHeader>
           <CardContent>
-            <VisxMultiLineChart
+            <MultiLineChart
               data={chartData}
               lines={[
                 { key: 'coreTemp', name: 'Core', color: '#683536' },
@@ -285,7 +285,7 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <CardTitle className="text-sm font-medium">Communications</CardTitle>
           </CardHeader>
           <CardContent>
-            <VisxDualAxisChart
+            <DualAxisChart
               data={chartData}
               leftAxis={{
                 key: 'signal',
@@ -310,7 +310,7 @@ export const TelemetryPage: React.FC<TelemetryPageProps> = ({ satellite }) => {
             <CardTitle className="text-sm font-medium">Attitude Control</CardTitle>
           </CardHeader>
           <CardContent>
-            <VisxMultiLineChart
+            <MultiLineChart
               data={chartData}
               lines={[
                 { key: 'roll', name: 'Roll', color: '#a4d4a2' },

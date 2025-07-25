@@ -14,7 +14,6 @@ import { SunPosition } from './PositionCalculator.js';
  * 
  * This class is responsible for:
  * - Managing WebSocket connections
- * - Broadcasting simulation updates to all clients
  * - Handling client commands and configuration changes
  * - Sending real-time telemetry data
  * - Broadcasting orbital path updates
@@ -121,12 +120,13 @@ export class SocketManager {
     this.telemetryCounter++;
     
     // Broadcast to all connected clients
+    // it's in all caps because it's a constant
     this.io.emit(SOCKET_EVENTS.TELEMETRY_UPDATE, data);
 
     // Log occasionally for debugging
-    if (this.telemetryCounter % 100 === 0) {
-      console.log(`Telemetry update #${this.telemetryCounter} sent to ${this.connectedClients.size} clients`);
-    }
+    // if (this.telemetryCounter % 100 === 0) {
+    //   console.log(`Telemetry update #${this.telemetryCounter} sent to ${this.connectedClients.size} clients`);
+    // }
   }
 
   /**
@@ -136,7 +136,7 @@ export class SocketManager {
   emitOrbitalPathsUpdate(data: OrbitalPathsUpdateData): void {
     if (this.connectedClients.size === 0) return;
     
-    console.log(`Emitting orbital paths: ${data.orbitalPaths.length} satellites to ${this.connectedClients.size} clients`);
+    // console.log(`Emitting orbital paths: ${data.orbitalPaths.length} satellites to ${this.connectedClients.size} clients`);
     
     // Log path details for debugging
     data.orbitalPaths.forEach(path => {
