@@ -47,7 +47,6 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
         <Card className="bg-card border-border">
           <CardHeader className="pb-3">
             <CardTitle className="font-mono text-sm font-normal uppercase tracking-wider flex items-center">
-              <span className="w-2 h-2 bg-primary rounded-full mr-2 animate-pulse"></span>
               <IconWorldCheck size={16} className="mr-2" />
               ORBITAL PARAMETERS
             </CardTitle>
@@ -202,7 +201,7 @@ export const OrbitalDataPanel: React.FC<OrbitalDataPanelProps> = ({
               {[
                 { key: 'power', label: 'Power System', icon: '⚡' },
                 { key: 'thermal', label: 'Thermal', icon: '🌡️' },
-                { key: 'comm', label: 'Communications', icon: '📡' }
+                { key: 'comm', label: 'Communications', icon: '' }
               ].map((failure) => (
                 <button
                   key={failure.key}

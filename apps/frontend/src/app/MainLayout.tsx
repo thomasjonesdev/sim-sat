@@ -8,13 +8,13 @@ import type {
   TLEManagementState
 } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
-import { Sidebar } from './Sidebar/Sidebar';
-import { SimulatorControls } from '../SimulatorControls/SimulatorControls';
-import { SatelliteSelector } from '../SatelliteSelector/SatelliteSelector';
-import { DashboardPage } from '../../app/routes/DashboardPage';
-import { TelemetryPage } from '../../app/routes/TelemetryPage';
-import { TLEManagementPage } from '../../app/routes/TLEManagementPage';
-import { SatelliteViewerPage } from '../../app/routes/SatelliteViewerPage';
+import { Sidebar } from '../components/layout/Sidebar/Sidebar';
+import { SimulatorControls } from '../components/SimulatorControls/SimulatorControls';
+import { SatelliteSelector } from '../components/SatelliteSelector/SatelliteSelector';
+import { DashboardPage } from './routes/DashboardPage';
+import { TelemetryPage } from './routes/TelemetryPage';
+import { TLEManagementPage } from './routes/TLEManagementPage';
+import { SatelliteViewerPage } from './routes/SatelliteViewerPage';
 
 interface AppLayoutProps {
   socket: Socket | null;
@@ -78,7 +78,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         </div>
           
         {/* Right side - System info */}
-        <div className="text-xs text-muted-foreground font-mono flex items-center space-x-4">
+        <div className="h-61-px border-l w-1-px border-border border-color-border" />
+        <div className="text-xs text-muted-foreground font-mono flex items-center space-x-4 ">
           <SatelliteSelector 
             tleItems={activeTleItems}
             satellites={satellites}
@@ -136,6 +137,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               tleState={tleState}
               hasLoadedFullDatabase={hasLoadedFullDatabase}
               onTleStateChange={onTleStateChange}
+              onConfigChange={onConfigChange}
             />
               } 
             />

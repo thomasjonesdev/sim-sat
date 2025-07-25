@@ -26,7 +26,7 @@ export async function loadSatelliteDatabase(): Promise<SatelliteDatabase> {
   }
 
   try {
-    console.log('📡 Loading satellite database...');
+    console.log(' Loading satellite database...');
     
     // Try to detect environment and load accordingly
     if (typeof window !== 'undefined') {
@@ -49,10 +49,10 @@ export async function loadSatelliteDatabase(): Promise<SatelliteDatabase> {
       satelliteDatabase = JSON.parse(fileContent) as SatelliteDatabase;
     }
     
-    console.log(`📡 Loaded satellite database: ${satelliteDatabase.satellites.length} satellites`);
+    console.log(`Loaded satellite database: ${satelliteDatabase.satellites.length} satellites`);
     return satelliteDatabase;
   } catch (error) {
-    console.error('❌ Failed to load satellite database. Make sure to run "pnpm run build:data" first:', error);
+    console.error(' Failed to load satellite database. Make sure to run "pnpm run build:data" first:', error);
     throw new Error('Satellite database not found. Please run "pnpm run build:data" to generate the database.');
   }
 }

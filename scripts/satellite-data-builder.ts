@@ -89,7 +89,7 @@ class SatelliteDataBuilder {
   async fetchWithRetry(url: string, maxRetries = 3): Promise<string> {
     for (let i = 0; i < maxRetries; i++) {
       try {
-        console.log(`📡 Fetching ${url} (attempt ${i + 1}/${maxRetries})`);
+        console.log(` Fetching ${url} (attempt ${i + 1}/${maxRetries})`);
         
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
@@ -109,11 +109,11 @@ class SatelliteDataBuilder {
         }
         
         const data = await response.text();
-        console.log(`✅ Successfully fetched ${data.length} characters from ${url}`);
+        console.log(` Successfully fetched ${data.length} characters from ${url}`);
         return data;
         
       } catch (error) {
-        console.warn(`⚠️ Attempt ${i + 1} failed:`, error);
+        console.warn(`Attempt ${i + 1} failed:`, error);
         if (i === maxRetries - 1) throw error;
         
         // Wait before retrying
@@ -194,17 +194,17 @@ class SatelliteDataBuilder {
       } catch (error) {
         skipped++;
         if (skipped < 10) { // Only log first few errors to avoid spam
-          console.warn(`⚠️ Failed to parse line: ${line.substring(0, 50)}...`);
+          console.warn(`Failed to parse line: ${line.substring(0, 50)}...`);
         }
       }
     }
     
-    console.log(`✅ Parsed ${parsed} satellite catalog entries, skipped ${skipped} invalid lines`);
+    console.log(` Parsed ${parsed} satellite catalog entries, skipped ${skipped} invalid lines`);
     return entries;
   }
 
   parseTLE(tleText: string): Map<number, TLEEntry> {
-    console.log('🛰️ Parsing TLE data...');
+    console.log('Parsing TLE data...');
     const entries = new Map<number, TLEEntry>();
     const lines = tleText.split('\n').filter(line => line.trim());
     
@@ -246,7 +246,7 @@ class SatelliteDataBuilder {
       }
     }
     
-    console.log(`✅ Parsed ${parsed} TLE entries, skipped ${skipped} invalid entries`);
+    console.log(` Parsed ${parsed} TLE entries, skipped ${skipped} invalid entries`);
     return entries;
   }
 
@@ -305,17 +305,17 @@ class SatelliteDataBuilder {
       let useFallback = false;
       
       try {
-        console.log('📡 Attempting to fetch fresh satellite data from external APIs...');
+        console.log(' Attempting to fetch fresh satellite data from external APIs...');
         const [fetchedSatcatText, fetchedTleText] = await Promise.all([
           this.fetchWithRetry(SatelliteDataBuilder.SATCAT_URL),
           this.fetchWithRetry(SatelliteDataBuilder.TLE_URL)
         ]);
         satcatText = fetchedSatcatText;
         tleText = fetchedTleText;
-        console.log('✅ Successfully fetched fresh data from external APIs');
+        console.log(' Successfully fetched fresh data from external APIs');
       } catch (fetchError) {
-        console.warn('⚠️ Failed to fetch fresh data from external APIs:', fetchError);
-        console.log('🔄 Attempting to use existing satellite database...');
+        console.warn('Failed to fetch fresh data from external APIs:', fetchError);
+        console.log(' Attempting to use existing satellite database...');
         
         try {
           // Try to load existing database as fallback
@@ -327,13 +327,13 @@ class SatelliteDataBuilder {
             throw new Error('No existing database found for fallback');
           }
         } catch (fallbackError) {
-          console.error('❌ No existing database available for fallback');
+          console.error(' No existing database available for fallback');
           throw new Error('Failed to fetch fresh data and no existing database available');
         }
       }
       
       if (useFallback) {
-        console.log('⚠️ Using existing satellite database (external APIs unavailable)');
+        console.log('Using existing satellite database (external APIs unavailable)');
         
         // Still copy existing database to public directories
         try {
@@ -353,7 +353,7 @@ class SatelliteDataBuilder {
             writeFileSync(frontendPublicPath, existingData);
             console.log(`📁 Copied existing database to frontend public: ${frontendPublicPath}`);
           } catch (error) {
-            console.warn(`⚠️ Could not copy to frontend public directory: ${error}`);
+            console.warn(`Could not copy to frontend public directory: ${error}`);
           }
           
           try {
@@ -363,11 +363,11 @@ class SatelliteDataBuilder {
             writeFileSync(backendPublicPath, existingData);
             console.log(`📁 Copied existing database to backend public: ${backendPublicPath}`);
           } catch (error) {
-            console.warn(`⚠️ Could not copy to backend public directory: ${error}`);
+            console.warn(`Could not copy to backend public directory: ${error}`);
           }
           
         } catch (copyError) {
-          console.warn('⚠️ Could not copy existing database to public directories:', copyError);
+          console.warn('Could not copy existing database to public directories:', copyError);
         }
         
         console.log('ℹ️ Database build completed using existing fallback data');
@@ -378,7 +378,7 @@ class SatelliteDataBuilder {
       const satcatEntries = this.parseSatCat(satcatText!);
       const tleEntries = this.parseTLE(tleText!);
       
-      console.log('🔄 Combining satellite catalog and TLE data...');
+      console.log(' Combining satellite catalog and TLE data...');
       
       // Combine the data
       const combinedSatellites: EnhancedSatellite[] = [];
@@ -467,7 +467,7 @@ class SatelliteDataBuilder {
         writeFileSync(frontendPublicPath, JSON.stringify(database, null, 2));
         console.log(`📁 Copied to frontend public: ${frontendPublicPath}`);
       } catch (error) {
-        console.warn(`⚠️ Could not copy to frontend public directory: ${error}`);
+        console.warn(`Could not copy to frontend public directory: ${error}`);
       }
       
       try {
@@ -478,23 +478,23 @@ class SatelliteDataBuilder {
         writeFileSync(backendPublicPath, JSON.stringify(database, null, 2));
         console.log(`📁 Copied to backend public: ${backendPublicPath}`);
       } catch (error) {
-        console.warn(`⚠️ Could not copy to backend public directory: ${error}`);
+        console.warn(`Could not copy to backend public directory: ${error}`);
       }
       
-      console.log(`✅ Satellite database built successfully!`);
+      console.log(` Satellite database built successfully!`);
       console.log(`📁 Primary output: ${outputPath}`);
       console.log(`📊 Total satellites: ${database.metadata.totalCount}`);
-      console.log(`🛰️ Active satellites: ${database.metadata.activeCount}`);
+      console.log(`Active satellites: ${database.metadata.activeCount}`);
       console.log(`🏷️ Categories: ${database.metadata.categories.join(', ')}`);
       
     } catch (error) {
-      console.error('❌ Failed to build satellite database:', error);
+      console.error(' Failed to build satellite database:', error);
       
       // Check if we have an existing database to fall back to
       try {
         const outputPath = join(SatelliteDataBuilder.OUTPUT_DIR, SatelliteDataBuilder.OUTPUT_FILE);
         if (existsSync(outputPath)) {
-          console.warn('⚠️ Using existing satellite database due to build failure');
+          console.warn('Using existing satellite database due to build failure');
           
           // Copy existing database to public directories
           try {
@@ -512,7 +512,7 @@ class SatelliteDataBuilder {
             writeFileSync(backendPublicPath, existingData);
             console.log('📁 Copied existing database to public directories');
           } catch (copyError) {
-            console.warn('⚠️ Could not copy existing database:', copyError);
+            console.warn('Could not copy existing database:', copyError);
           }
           
           console.log('ℹ️ Build completed using existing database');
@@ -522,7 +522,7 @@ class SatelliteDataBuilder {
         // Ignore fallback errors, we'll fail below
       }
       
-      console.error('❌ No existing database available and build failed');
+      console.error(' No existing database available and build failed');
       process.exit(1);
     }
   }

@@ -44,24 +44,24 @@ export class TLEUpdater {
   };
 
   constructor() {
-    console.log('🛰️ TLE Updater initialized');
+    console.log('TLE Updater initialized');
   }
 
   /**
    * Start automatic TLE updates
    */
   public startAutoUpdates(): void {
-    console.log('🔄 Starting automatic TLE updates (24-hour interval)');
+    console.log(' Starting automatic TLE updates (24-hour interval)');
     
     // Update immediately on start
     this.updateAllTLEs().catch(error => {
-      console.error('❌ Initial TLE update failed:', error);
+      console.error(' Initial TLE update failed:', error);
     });
 
     // Schedule regular updates
     this.updateTimer = setInterval(() => {
       this.updateAllTLEs().catch(error => {
-        console.error('❌ Scheduled TLE update failed:', error);
+        console.error(' Scheduled TLE update failed:', error);
       });
     }, TLEUpdater.UPDATE_INTERVAL_MS);
   }
@@ -81,7 +81,7 @@ export class TLEUpdater {
    * Update all TLEs from Celestrak
    */
   public async updateAllTLEs(): Promise<boolean> {
-    console.log('🔄 Updating all TLEs from Celestrak...');
+    console.log(' Updating all TLEs from Celestrak...');
     
     try {
       const updates = await Promise.allSettled(
@@ -93,11 +93,11 @@ export class TLEUpdater {
       const successful = updates.filter(result => result.status === 'fulfilled').length;
       const failed = updates.length - successful;
 
-      console.log(`✅ TLE Update Complete: ${successful} successful, ${failed} failed`);
+      console.log(` TLE Update Complete: ${successful} successful, ${failed} failed`);
       return failed === 0;
 
     } catch (error) {
-      console.error('❌ TLE batch update failed:', error);
+      console.error(' TLE batch update failed:', error);
       return false;
     }
   }
@@ -109,12 +109,12 @@ export class TLEUpdater {
     const noradId = TLEUpdater.NORAD_IDS[satelliteName as keyof typeof TLEUpdater.NORAD_IDS];
     
     if (!noradId) {
-      console.warn(`⚠️ No NORAD ID found for ${satelliteName}`);
+      console.warn(`No NORAD ID found for ${satelliteName}`);
       return null;
     }
 
     try {
-      console.log(`🔄 Fetching TLE for ${satelliteName} (NORAD: ${noradId})`);
+      console.log(` Fetching TLE for ${satelliteName} (NORAD: ${noradId})`);
       
       // Try multiple endpoints for better reliability
       const endpoints = [
@@ -154,17 +154,17 @@ export class TLEUpdater {
                   const tle = this.formatTLEFromJSON(data[0]);
                   if (tle) {
                     this.updateTLEData(satelliteName, tle);
-                    console.log(`✅ Updated ${satelliteName} TLE (JSON format)`);
+                    console.log(` Updated ${satelliteName} TLE (JSON format)`);
                     return tle;
                   }
                 }
               } catch (jsonError) {
-                console.warn(`⚠️ Failed to parse JSON response: ${responseText.substring(0, 100)}`);
+                console.warn(`Failed to parse JSON response: ${responseText.substring(0, 100)}`);
                 throw new Error(`Invalid JSON response: ${responseText.substring(0, 50)}...`);
               }
             } else {
               // Response is not JSON (probably an error message like "No GP data found")
-              console.warn(`⚠️ JSON endpoint returned non-JSON response: ${responseText.substring(0, 100)}`);
+              console.warn(`JSON endpoint returned non-JSON response: ${responseText.substring(0, 100)}`);
               throw new Error(`Non-JSON response: ${responseText.substring(0, 50)}...`);
             }
           } else {
@@ -173,16 +173,16 @@ export class TLEUpdater {
               const tle = this.formatTLEFromText(satelliteName, tleText);
               if (tle) {
                 this.updateTLEData(satelliteName, tle);
-                console.log(`✅ Updated ${satelliteName} TLE (text format)`);
+                console.log(` Updated ${satelliteName} TLE (text format)`);
                 return tle;
               }
             } else {
-              console.warn(`⚠️ No TLE data available for ${satelliteName}: ${tleText.substring(0, 50)}`);
+              console.warn(`No TLE data available for ${satelliteName}: ${tleText.substring(0, 50)}`);
               throw new Error(`No TLE data available: ${tleText.substring(0, 50)}...`);
             }
           }
         } catch (endpointError) {
-          console.warn(`⚠️ Endpoint ${endpoint} failed:`, endpointError);
+          console.warn(`Endpoint ${endpoint} failed:`, endpointError);
           continue; // Try next endpoint
         }
       }
@@ -190,7 +190,7 @@ export class TLEUpdater {
       throw new Error('All endpoints failed');
 
     } catch (error) {
-      console.error(`❌ Failed to update TLE for ${satelliteName}:`, error);
+      console.error(` Failed to update TLE for ${satelliteName}:`, error);
       return null;
     }
   }
@@ -201,13 +201,13 @@ export class TLEUpdater {
   private formatTLEFromJSON(data: CelestrakTLE): string | null {
     try {
       if (!data.TLE_LINE1 || !data.TLE_LINE2) {
-        console.warn('⚠️ Invalid TLE data from JSON response');
+        console.warn('Invalid TLE data from JSON response');
         return null;
       }
 
       return `${data.OBJECT_NAME}\n${data.TLE_LINE1}\n${data.TLE_LINE2}`;
     } catch (error) {
-      console.error('❌ Error formatting TLE from JSON:', error);
+      console.error(' Error formatting TLE from JSON:', error);
       return null;
     }
   }
@@ -229,10 +229,10 @@ export class TLEUpdater {
         }
       }
 
-      console.warn('⚠️ Invalid TLE format in text response');
+      console.warn('Invalid TLE format in text response');
       return null;
     } catch (error) {
-      console.error('❌ Error formatting TLE from text:', error);
+      console.error(' Error formatting TLE from text:', error);
       return null;
     }
   }
@@ -252,7 +252,7 @@ export class TLEUpdater {
       const oldEpoch = this.extractEpochFromTLE(oldTLE);
       const newEpoch = this.extractEpochFromTLE(newTLE);
       
-      console.log(`📡 TLE Updated for ${satelliteName}:`);
+      console.log(` TLE Updated for ${satelliteName}:`);
       console.log(`   Old Epoch: ${oldEpoch ? new Date(oldEpoch).toISOString() : 'Unknown'}`);
       console.log(`   New Epoch: ${newEpoch ? new Date(newEpoch).toISOString() : 'Unknown'}`);
     }
@@ -282,7 +282,7 @@ export class TLEUpdater {
 
       return epochDate.getTime();
     } catch (error) {
-      console.error('❌ Error extracting epoch from TLE:', error);
+      console.error(' Error extracting epoch from TLE:', error);
       return null;
     }
   }
@@ -291,7 +291,7 @@ export class TLEUpdater {
    * Check age of current TLEs
    */
   public checkTLEAges(): void {
-    console.log('🕒 Checking TLE ages...');
+    console.log(' Checking TLE ages...');
     
     Object.entries(TLE_DATA).forEach(([name, data]: [string, any]) => {
       const epoch = this.extractEpochFromTLE(data.tle);
@@ -300,11 +300,11 @@ export class TLEUpdater {
         const ageDays = Math.floor(ageMs / (24 * 60 * 60 * 1000));
         
         if (ageDays > 7) {
-          console.warn(`⚠️ ${name} TLE is ${ageDays} days old`);
+          console.warn(`${name} TLE is ${ageDays} days old`);
         } else if (ageDays > 3) {
           console.log(`📅 ${name} TLE is ${ageDays} days old`);
         } else {
-          console.log(`✅ ${name} TLE is ${ageDays} days old (fresh)`);
+          console.log(` ${name} TLE is ${ageDays} days old (fresh)`);
         }
       }
     });

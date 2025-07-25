@@ -173,12 +173,12 @@ function main() {
     );
     
     if (minCoverage < 70) {
-      console.log(`⚠️  WARNING: Coverage below 70% threshold (${formatPercentage(minCoverage)})`);
+      console.log(` WARNING: Coverage below 70% threshold (${formatPercentage(minCoverage)})`);
       process.exit(1);
     } else if (minCoverage < 80) {
-      console.log(`⚠️  NOTICE: Coverage below 80% target (${formatPercentage(minCoverage)})`);
+      console.log(` NOTICE: Coverage below 80% target (${formatPercentage(minCoverage)})`);
     } else {
-      console.log(`✅ Coverage meets quality standards (${formatPercentage(minCoverage)})`);
+      console.log(` Coverage meets quality standards (${formatPercentage(minCoverage)})`);
     }
   }
 }

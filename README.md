@@ -1,8 +1,8 @@
-# 🛰️ Satellite Simulation Monorepo
+# Satellite Simulation Monorepo
 
 A real-time satellite simulation application with a 3D Earth visualization, live telemetry, and comprehensive controls. Built as a modern monorepo with separate frontend and backend applications that communicate seamlessly via WebSocket.
 
-## 🏗️ Architecture
+## Architecture
 
 This project is structured as a monorepo with three main packages:
 
@@ -10,7 +10,7 @@ This project is structured as a monorepo with three main packages:
 - **`apps/backend`** - Node.js/Express server with satellite simulation engine
 - **`packages/shared`** - Shared TypeScript types and constants
 
-## ✨ Features
+## Features
 
 ### Frontend (React + TypeScript)
 - **3D Earth Visualization** - Interactive globe using Globe.gl and Three.js
@@ -31,7 +31,7 @@ This project is structured as a monorepo with three main packages:
 - **Constants** - Satellite data and configuration
 - **WebSocket Event Types** - Strongly typed real-time communication
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 - Node.js 18+ 
@@ -64,7 +64,7 @@ yarn dev:backend   # Backend on port 3001
 yarn build
 ```
 
-## 🎮 Usage
+## Usage
 
 1. **Start the applications** with `yarn dev`
 2. **Open your browser** to `http://localhost:3000`
@@ -75,7 +75,7 @@ yarn build
    - Follow satellites with the camera
    - Inject system failures to test responses
 
-## 📡 Satellite Data
+## Satellite Data
 
 The simulation includes several satellites with realistic TLE data:
 - **COSMOS-2543** - Russian navigation satellite
@@ -83,7 +83,7 @@ The simulation includes several satellites with realistic TLE data:
 - **LANDSAT-8** - Earth observation satellite
 - **WEATHER-SAT** - Meteorological satellite
 
-## 🔧 API Endpoints
+## API Endpoints
 
 ### Backend API (port 3001)
 - `GET /health` - Health check
@@ -94,7 +94,7 @@ The simulation includes several satellites with realistic TLE data:
 - `simulationState` - Configuration and failure states
 - `frequencyUpdate` - Performance metrics
 
-## 🛠️ Development
+## Development
 
 ### Project Structure
 ```
@@ -135,7 +135,7 @@ yarn lint             # Lint all packages
 - **Backend:** Node.js, Express, TypeScript, Socket.IO, satellite.js
 - **Build:** Yarn Workspaces, TypeScript, ESLint
 
-## 🎯 Key Features Showcase
+## Key Features Showcase
 
 ### Real-time Telemetry
 - Live orbital parameters (lat/lng/altitude/velocity)
@@ -157,7 +157,7 @@ yarn lint             # Lint all packages
 - **Status Indicators** for satellite health
 - **Modern UI** with space-themed design
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch
@@ -165,11 +165,11 @@ yarn lint             # Lint all packages
 4. Test thoroughly
 5. Submit a pull request
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - **satellite.js** for orbital mechanics calculations
 - **Globe.gl** for 3D Earth visualization

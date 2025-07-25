@@ -8,6 +8,10 @@ import {
   IconRefresh,
   IconAlertTriangle,
   IconDatabase,
+  IconX,
+  IconSatellite,
+  IconCalendar,
+  IconGlobe
 } from '@tabler/icons-react';
 import type { 
   TLEItem, 
@@ -15,7 +19,8 @@ import type {
   TLECreateRequest, 
   TLEUpdateRequest,
   TLEValidationResult,
-  EnhancedTLEItem
+  EnhancedTLEItem,
+  SimulationConfig
 } from '@sim-sat/shared';
 import { Socket } from 'socket.io-client';
 import { SatelliteDatabase } from '../../components/SatelliteDatabase/SatelliteDatabase';
@@ -27,7 +32,122 @@ interface TLEManagementPageProps {
   tleState: TLEManagementState;
   hasLoadedFullDatabase: boolean;
   onTleStateChange: (state: TLEManagementState, isFullDatabaseLoad?: boolean) => void;
+  onConfigChange?: (config: Partial<SimulationConfig>) => void;
 }
+
+// Satellite Details Modal Component
+const SatelliteDetailsModal: React.FC<{
+  satellite: EnhancedTLEItem | null;
+  onClose: () => void;
+}> = ({ satellite, onClose }) => {
+  if (!satellite) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <div className="bg-background border border-border rounded-lg max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-4 border-b border-border">
+          <h2 className="text-xl font-semibold flex items-center gap-2">
+            <IconSatellite className="w-5 h-5" />
+            {satellite.name}
+          </h2>
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            <IconX className="w-4 h-4" />
+          </Button>
+        </div>
+        
+        <div className="p-6 space-y-6">
+          {/* Basic Information */}
+          <div>
+            <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+              <IconDatabase className="w-4 h-4" />
+              Basic Information
+            </h3>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <span className="font-medium text-muted-foreground">Name:</span>
+                <p className="mt-1">{satellite.name}</p>
+              </div>
+              <div>
+                <span className="font-medium text-muted-foreground">Source:</span>
+                <p className="mt-1">
+                  <Badge variant={satellite.source === 'celestrak' ? 'default' : 'secondary'}>
+                    {satellite.source}
+                  </Badge>
+                </p>
+              </div>
+              <div>
+                <span className="font-medium text-muted-foreground">Category:</span>
+                <p className="mt-1">{satellite.category || 'N/A'}</p>
+              </div>
+              <div>
+                <span className="font-medium text-muted-foreground">Color:</span>
+                <p className="mt-1 flex items-center gap-2">
+                  <div 
+                    className="w-4 h-4 rounded border"
+                    style={{ backgroundColor: satellite.color }}
+                  />
+                  {satellite.color}
+                </p>
+              </div>
+              {satellite.description && (
+                <div className="col-span-2">
+                  <span className="font-medium text-muted-foreground">Description:</span>
+                  <p className="mt-1">{satellite.description}</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* TLE Data */}
+          <div>
+            <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+              <IconGlobe className="w-4 h-4" />
+              TLE Data
+            </h3>
+            <div className="bg-muted rounded-md p-4 font-mono text-sm">
+              <pre className="whitespace-pre-wrap">{satellite.tle}</pre>
+            </div>
+          </div>
+
+          {/* Dates */}
+          <div>
+            <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+              <IconCalendar className="w-4 h-4" />
+              Timestamps
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              {(satellite as any).createdAt && (
+                <div>
+                  <span className="font-medium text-muted-foreground">Created:</span>
+                  <p className="mt-1">{new Date((satellite as any).createdAt).toLocaleString()}</p>
+                </div>
+              )}
+              {(satellite as any).updatedAt && (
+                <div>
+                  <span className="font-medium text-muted-foreground">Updated:</span>
+                  <p className="mt-1">{new Date((satellite as any).updatedAt).toLocaleString()}</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Status */}
+          <div>
+            <h3 className="text-lg font-medium mb-3">Status</h3>
+            <div className="flex gap-2">
+              <Badge variant={satellite.isActive ? 'default' : 'secondary'}>
+                {satellite.isActive ? 'Active' : 'Inactive'}
+              </Badge>
+              {satellite.isDefault && (
+                <Badge variant="outline">Default</Badge>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 interface TLEFormData {
   name: string;
@@ -57,7 +177,8 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   isConnected,
   tleState,
   hasLoadedFullDatabase,
-  onTleStateChange
+  onTleStateChange,
+  onConfigChange
 }) => {
   // Component state
   const [isEditing, setIsEditing] = useState(false);
@@ -79,7 +200,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   const [, setAllSatellites] = useState<EnhancedTLEItem[]>([]);
   const [isLoadingDatabase, setIsLoadingDatabase] = useState(true);
   const [databaseError, setDatabaseError] = useState<string | null>(null);
-  const [selectedSatellite, setSelectedSatellite] = useState<EnhancedTLEItem | null>(null);
+  const [satelliteForModal, setSatelliteForModal] = useState<EnhancedTLEItem | null>(null);
 
   // Database is now loaded at the App level, so we just need to track it here
   useEffect(() => {
@@ -91,13 +212,13 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
         if (tleState.items.length > 0) {
           // Don't convert - just use the items directly since they're already EnhancedTLEItems
           setAllSatellites(tleState.items);
-          console.log(`📡 Using ${tleState.items.length} satellites from app state`);
+          console.log(` Using ${tleState.items.length} satellites from app state`);
         } else {
           console.log('⏳ Waiting for database to load from App.tsx...');
         }
         
       } catch (error) {
-        console.error('❌ Failed to load satellite database:', error);
+        console.error(' Failed to load satellite database:', error);
         setDatabaseError(error instanceof Error ? error.message : 'Failed to load satellite database');
       } finally {
         setIsLoadingDatabase(false);
@@ -121,7 +242,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
     if (!socket) return;
 
     const handleTLEManagementUpdate = (data: { items: TLEItem[]; activeItems: string[] }) => {
-      console.log(`🔄 Received TLE Management Update from backend: ${data.items.length} satellites, ${data.activeItems.length} active`);
+      console.log(` Received TLE Management Update from backend: ${data.items.length} satellites, ${data.activeItems.length} active`);
       console.log(`🔍 Current state has: ${tleState.items.length} satellites, ${tleState.activeItems.length} active`);
       
       // Only accept backend updates if we haven't loaded the full database yet
@@ -356,7 +477,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
   // };
 
   const handleSelectSatellite = (satellite: EnhancedTLEItem) => {
-    setSelectedSatellite(satellite);
+    setSatelliteForModal(satellite);
   };
 
   // const startEdit = (item: TLEItem) => {
@@ -477,13 +598,13 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
           satellites={tleState.items}
           activeSatellites={new Set(tleState.activeItems)}
           onToggleActive={(id: string, active: boolean) => {
-            console.log(`🔄 Toggle active state for ${id}: ${active}`);
+            console.log(` Toggle active state for ${id}: ${active}`);
             console.log(`📊 Current state before toggle: ${tleState.items.length} satellites, ${tleState.activeItems.length} active`);
             
             // Handle active state toggle with more robust state management
             const item = tleState.items.find(item => item.id === id);
             if (!item) {
-              console.error(`❌ Item not found: ${id}`);
+              console.error(` Item not found: ${id}`);
               return;
             }
 
@@ -504,7 +625,7 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
             };
 
             console.log(`📊 New state after toggle: ${updatedState.items.length} satellites, ${updatedState.activeItems.length} active`);
-            console.log(`🔄 Calling onTleStateChange with ${updatedState.items.length} satellites...`);
+            console.log(` Calling onTleStateChange with ${updatedState.items.length} satellites...`);
             
             // Update state first
             onTleStateChange(updatedState);
@@ -514,11 +635,17 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
               console.log(`🚀 Emitting toggleTLEActive for ${id}: ${active}`);
               socket.emit('toggleTLEActive', id, active);
             } else {
-              console.warn(`⚠️ Socket not available for toggle: socket=${!!socket}, connected=${isConnected}`);
+              console.warn(`Socket not available for toggle: socket=${!!socket}, connected=${isConnected}`);
             }
           }}
           onSelectSatellite={handleSelectSatellite}
-          selectedSatelliteId={selectedSatellite?.id}
+          selectedSatelliteId={satelliteForModal?.id}
+          onFollowSatellite={(satelliteName: string) => {
+            onConfigChange?.({ selectedSatellite: satelliteName, isFollowing: true });
+          }}
+          onShowDetails={(satellite: EnhancedTLEItem) => {
+            setSatelliteForModal(satellite);
+          }}
         />
       )}
 
@@ -672,6 +799,13 @@ export const TLEManagementPage: React.FC<TLEManagementPageProps> = ({
         </div>
       )}
 
+             {/* Satellite Details Modal */}
+       {satelliteForModal && (
+         <SatelliteDetailsModal
+           satellite={satelliteForModal}
+           onClose={() => setSatelliteForModal(null)}
+         />
+       )}
 
     </div>
   );

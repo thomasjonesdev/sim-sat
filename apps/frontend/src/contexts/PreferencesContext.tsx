@@ -81,7 +81,7 @@ export const PreferencesProvider: React.FC<PreferencesProviderProps> = ({ childr
   }, [setPreferences]);
 
   const resetPreferences = useCallback(() => {
-    console.log('🔄 Resetting preferences to defaults');
+    console.log(' Resetting preferences to defaults');
     setPreferences(DEFAULT_PREFERENCES);
   }, [setPreferences]);
 

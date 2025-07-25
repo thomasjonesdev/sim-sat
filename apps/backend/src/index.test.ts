@@ -62,7 +62,7 @@ vi.mock('./simulator.js', () => ({
 }));
 
 // Import after mocking
-import { SatelliteSimulator } from './simulator.js';
+import { SatelliteSimulator } from './simulator/simulator.js';
 
 describe('Backend Server', () => {
   let app: express.Application;
@@ -248,16 +248,17 @@ describe('Backend Server', () => {
     });
   });
 
-  describe('Socket Event Handlers', () => {
-    let mockSocket: any;
+  let mockSocket: any;
 
-    beforeEach(() => {
-      mockSocket = {
-        on: vi.fn(),
-        emit: vi.fn(),
-        id: 'test-socket-id'
-      };
-    });
+  beforeEach(() => {
+    mockSocket = {
+      on: vi.fn(),
+      emit: vi.fn(),
+      id: 'test-socket-id'
+    };
+  });
+
+  describe('Socket Event Handlers', () => {
 
     describe('Simulation Control Events', () => {
       it('should handle setTimeScale event', () => {

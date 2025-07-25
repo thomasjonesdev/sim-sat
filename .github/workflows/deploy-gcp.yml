@@ -50,9 +50,9 @@ jobs:
 
       - name: Generate satellite database
         run: |
-          echo "🛰️ Generating satellite database for tests..."
+          echo "Generating satellite database for tests..."
           npx tsx scripts/satellite-data-builder.ts
-          echo "✅ Satellite database generated"
+          echo " Satellite database generated"
 
       - name: Run tests
         run: pnpm test
@@ -99,9 +99,9 @@ jobs:
 
       - name: Generate satellite database
         run: |
-          echo "🛰️ Generating satellite database for backend..."
+          echo "Generating satellite database for backend..."
           npx tsx scripts/satellite-data-builder.ts
-          echo "✅ Satellite database generated"
+          echo " Satellite database generated"
 
       - name: Build shared package
         run: pnpm build:shared
@@ -197,9 +197,9 @@ jobs:
 
       - name: Generate satellite database
         run: |
-          echo "🛰️ Generating satellite database for frontend..."
+          echo "Generating satellite database for frontend..."
           npx tsx scripts/satellite-data-builder.ts
-          echo "✅ Satellite database generated"
+          echo " Satellite database generated"
 
       - name: Build shared package
         run: pnpm build:shared
@@ -248,14 +248,14 @@ jobs:
       - name: Update backend CORS
         run: |
           FRONTEND_URL=$(gcloud run services describe $FRONTEND_SERVICE --region $REGION --format 'value(status.url)')
-          echo "🔒 Updating backend CORS to allow origin: $FRONTEND_URL"
+          echo " Updating backend CORS to allow origin: $FRONTEND_URL"
           gcloud run services update $BACKEND_SERVICE \
             --region $REGION \
             --set-env-vars="NODE_ENV=production,FRONTEND_URL=$FRONTEND_URL"
           
           echo "⏳ Waiting for backend to restart with new CORS configuration..."
           sleep 30
-          echo "✅ Backend CORS configuration should be active"
+          echo " Backend CORS configuration should be active"
 
       - name: Get deployment URLs
         run: |

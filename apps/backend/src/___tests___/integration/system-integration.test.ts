@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { SatelliteSimulator } from '../../simulator.js';
+import { SatelliteSimulator } from '../../simulator/simulator.js';
 import { TLEUpdater } from '../../tleUpdater.js';
 import { Server } from 'socket.io';
 import { createServer } from 'http';

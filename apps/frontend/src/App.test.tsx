@@ -35,7 +35,7 @@ describe('App Component', () => {
       render(<App />);
       
       expect(screen.getByTestId('globe-visualization')).toBeInTheDocument();
-      expect(screen.getByText('🛰️ LIVE TELEMETRY')).toBeInTheDocument();
+      expect(screen.getByText('LIVE TELEMETRY')).toBeInTheDocument();
       expect(screen.getByText('Simulation Controls')).toBeInTheDocument();
       expect(screen.getByText('SATELLITE FLEET')).toBeInTheDocument();
     });
@@ -70,9 +70,11 @@ describe('App Component', () => {
     it('should handle telemetry updates', () => {
       render(<App />);
       
-      const telemetryHandler = mockSocket.on.mock.calls.find(
+      const telemetryCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'telemetryUpdate'
-      )[1];
+      );
+      expect(telemetryCall).toBeDefined();
+      const telemetryHandler = telemetryCall![1];
       
       const mockTelemetryData = {
         satellites: [
@@ -104,9 +106,11 @@ describe('App Component', () => {
     it('should handle orbital paths updates', () => {
       render(<App />);
       
-      const pathsHandler = mockSocket.on.mock.calls.find(
+      const pathsCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'orbitalPathsUpdate'
-      )[1];
+      );
+      expect(pathsCall).toBeDefined();
+      const pathsHandler = pathsCall![1];
       
       const mockPathsData = {
         orbitalPaths: [
@@ -127,9 +131,11 @@ describe('App Component', () => {
     it('should handle simulation state updates', () => {
       render(<App />);
       
-      const stateHandler = mockSocket.on.mock.calls.find(
+      const stateCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'simulationState'
-      )[1];
+      );
+      expect(stateCall).toBeDefined();
+      const stateHandler = stateCall![1];
       
       const mockStateData = {
         config: {
@@ -155,9 +161,11 @@ describe('App Component', () => {
     it('should handle frequency updates', () => {
       render(<App />);
       
-      const frequencyHandler = mockSocket.on.mock.calls.find(
+      const frequencyCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'frequencyUpdate'
-      )[1];
+      );
+      expect(frequencyCall).toBeDefined();
+      const frequencyHandler = frequencyCall![1];
       
       const mockFrequencyData = {
         actualFreq: 25.5,
@@ -174,13 +182,17 @@ describe('App Component', () => {
     it('should handle connection status changes', () => {
       render(<App />);
       
-      const connectHandler = mockSocket.on.mock.calls.find(
+      const connectCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'connect'
-      )[1];
+      );
+      expect(connectCall).toBeDefined();
+      const connectHandler = connectCall![1];
       
-      const disconnectHandler = mockSocket.on.mock.calls.find(
+      const disconnectCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'disconnect'
-      )[1];
+      );
+      expect(disconnectCall).toBeDefined();
+      const disconnectHandler = disconnectCall![1];
       
       // Test connection
       connectHandler();
@@ -198,9 +210,11 @@ describe('App Component', () => {
       render(<App />);
       
       // Simulate satellite data to enable controls
-      const telemetryHandler = mockSocket.on.mock.calls.find(
+      const telemetryCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'telemetryUpdate'
-      )[1];
+      );
+      expect(telemetryCall).toBeDefined();
+      const telemetryHandler = telemetryCall![1];
       
       telemetryHandler({
         satellites: [],
@@ -239,9 +253,11 @@ describe('App Component', () => {
       render(<App />);
       
       // Add satellites first
-      const telemetryHandler = mockSocket.on.mock.calls.find(
+      const telemetryCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'telemetryUpdate'
-      )[1];
+      );
+      expect(telemetryCall).toBeDefined();
+      const telemetryHandler = telemetryCall![1];
       
       telemetryHandler({
         satellites: [
@@ -305,9 +321,11 @@ describe('App Component', () => {
       render(<App />);
       
       // First inject a failure via state update
-      const stateHandler = mockSocket.on.mock.calls.find(
+      const stateCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'simulationState'
-      )[1];
+      );
+      expect(stateCall).toBeDefined();
+      const stateHandler = stateCall![1];
       
       stateHandler({
         config: {
@@ -357,9 +375,11 @@ describe('App Component', () => {
     it('should manage local following state independently', () => {
       render(<App />);
       
-      const stateHandler = mockSocket.on.mock.calls.find(
+      const stateCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'simulationState'
-      )[1];
+      );
+      expect(stateCall).toBeDefined();
+      const stateHandler = stateCall![1];
       
       // Backend tries to set following to true
       stateHandler({
@@ -382,9 +402,11 @@ describe('App Component', () => {
     it('should handle initial data loading', () => {
       render(<App />);
       
-      const telemetryHandler = mockSocket.on.mock.calls.find(
+      const telemetryCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'telemetryUpdate'
-      )[1];
+      );
+      expect(telemetryCall).toBeDefined();
+      const telemetryHandler = telemetryCall![1];
       
       // No satellites initially
       expect(screen.queryByText('ISS (ZARYA)')).not.toBeInTheDocument();
@@ -418,9 +440,11 @@ describe('App Component', () => {
     it('should handle empty satellite data gracefully', () => {
       render(<App />);
       
-      const telemetryHandler = mockSocket.on.mock.calls.find(
+      const telemetryCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'telemetryUpdate'
-      )[1];
+      );
+      expect(telemetryCall).toBeDefined();
+      const telemetryHandler = telemetryCall![1];
       
       telemetryHandler({
         satellites: [],
@@ -442,7 +466,7 @@ describe('App Component', () => {
       
       // Control panels should be present
       expect(screen.getByText('Simulation Controls')).toBeInTheDocument();
-      expect(screen.getByText('🛰️ LIVE TELEMETRY')).toBeInTheDocument();
+      expect(screen.getByText('LIVE TELEMETRY')).toBeInTheDocument();
       expect(screen.getByText('SATELLITE FLEET')).toBeInTheDocument();
       expect(screen.getByText('Update Frequency')).toBeInTheDocument();
     });
@@ -452,9 +476,11 @@ describe('App Component', () => {
       render(<App />);
       
       // Add satellites
-      const telemetryHandler = mockSocket.on.mock.calls.find(
+      const telemetryCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'telemetryUpdate'
-      )[1];
+      );
+      expect(telemetryCall).toBeDefined();
+      const telemetryHandler = telemetryCall![1];
       
       telemetryHandler({
         satellites: [
@@ -489,9 +515,11 @@ describe('App Component', () => {
     it('should handle malformed socket data gracefully', () => {
       render(<App />);
       
-      const telemetryHandler = mockSocket.on.mock.calls.find(
+      const telemetryCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'telemetryUpdate'
-      )[1];
+      );
+      expect(telemetryCall).toBeDefined();
+      const telemetryHandler = telemetryCall![1];
       
       // Send malformed data
       expect(() => {
@@ -515,9 +543,11 @@ describe('App Component', () => {
     it('should handle socket disconnection gracefully', () => {
       render(<App />);
       
-      const disconnectHandler = mockSocket.on.mock.calls.find(
+      const disconnectCall = mockSocket.on.mock.calls.find(
         call => call[0] === 'disconnect'
-      )[1];
+      );
+      expect(disconnectCall).toBeDefined();
+      const disconnectHandler = disconnectCall![1];
       
       expect(() => {
         disconnectHandler();

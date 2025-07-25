@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Server } from 'socket.io';
 import { createServer } from 'http';
 import { io as Client, Socket as ClientSocket } from 'socket.io-client';
-import { SatelliteSimulator } from '../simulator.js';
+import { SatelliteSimulator } from '../simulator/simulator.js';
 import { BroadcastState } from '@sim-sat/shared';
 import { AddressInfo } from 'net';
 
@@ -34,7 +34,7 @@ describe('Backend Socket.IO Integration Tests', () => {
   let port: number;
 
   beforeEach(async () => {
-    return new Promise((resolve) => {
+    return new Promise<void>((resolve) => {
       httpServer = createServer();
       io = new Server(httpServer, {
         cors: {

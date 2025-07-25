@@ -2,7 +2,7 @@ import express from 'express';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
-import { SatelliteSimulator } from './simulator.js';
+import { SatelliteSimulator } from './simulator/simulator.js';
 import type { ServerToClientEvents, ClientToServerEvents } from '@sim-sat/shared';
 import { TLE_DATA } from '@sim-sat/shared';
 
@@ -14,11 +14,11 @@ const getAllowedOrigins = () => {
     // In production, allow the deployed frontend URL
     const frontendUrl = process.env.FRONTEND_URL;
     if (frontendUrl) {
-      console.log(`🌐 Production CORS allowing origin: ${frontendUrl}`);
+      console.log(` Production CORS allowing origin: ${frontendUrl}`);
       return frontendUrl;
     }
     // Fallback for production (should not happen with proper deployment)
-    console.warn('⚠️ FRONTEND_URL not set in production, using default');
+    console.warn('FRONTEND_URL not set in production, using default');
     return 'https://your-cloud-run-frontend.a.run.app';
   }
   // In development, allow localhost
@@ -34,14 +34,14 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents>(server, {
   }
 });
 
-console.log(`🔒 Socket.IO CORS configured for origin: ${allowedOrigins}`);
+console.log(` Socket.IO CORS configured for origin: ${allowedOrigins}`);
 
 // Middleware
 app.use(cors({
   origin: allowedOrigins
 }));
 
-console.log(`🔒 Express CORS configured for origin: ${allowedOrigins}`);
+console.log(` Express CORS configured for origin: ${allowedOrigins}`);
 app.use(express.json());
 
 // Initialize satellite simulator
@@ -121,13 +121,13 @@ io.on('connection', (socket) => {
   });
 
   socket.on('updateTLEs', async () => {
-    console.log('🔄 TLE update requested by client');
+    console.log(' TLE update requested by client');
     try {
       const success = await simulator.updateTLEs();
       const message = success ? 'TLE update completed successfully' : 'TLE update failed';
       io.emit('tleUpdateStatus', { success, message });
     } catch (error) {
-      console.error('❌ TLE update error:', error);
+      console.error(' TLE update error:', error);
       io.emit('tleUpdateStatus', { 
         success: false, 
         message: `TLE update failed: ${error instanceof Error ? error.message : 'Unknown error'}` 
@@ -136,7 +136,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('checkTLEAges', () => {
-    console.log('🕒 TLE age check requested by client');
+    console.log(' TLE age check requested by client');
     simulator.checkTLEAges();
     
     // Send TLE age status to client
@@ -154,7 +154,7 @@ io.on('connection', (socket) => {
 
   // TLE Management Events
   socket.on('createTLE', (data: any) => {
-    console.log('📡 TLE creation requested:', data.name);
+    console.log(' TLE creation requested:', data.name);
     try {
       const result = simulator.createTLE(data);
       if (result.success) {
@@ -165,7 +165,7 @@ io.on('connection', (socket) => {
       }
       socket.emit('tleValidationResult', { isValid: result.success, errors: result.errors || [], warnings: [] });
     } catch (error) {
-      console.error('❌ TLE creation error:', error);
+      console.error(' TLE creation error:', error);
       socket.emit('tleValidationResult', { 
         isValid: false, 
         errors: [error instanceof Error ? error.message : 'Unknown error'], 
@@ -186,7 +186,7 @@ io.on('connection', (socket) => {
       }
       socket.emit('tleValidationResult', { isValid: result.success, errors: result.errors || [], warnings: [] });
     } catch (error) {
-      console.error('❌ TLE update error:', error);
+      console.error(' TLE update error:', error);
       socket.emit('tleValidationResult', { 
         isValid: false, 
         errors: [error instanceof Error ? error.message : 'Unknown error'], 
@@ -204,12 +204,12 @@ io.on('connection', (socket) => {
         activeItems: simulator.getActiveTLEItems() 
       });
     } catch (error) {
-      console.error('❌ TLE deletion error:', error);
+      console.error(' TLE deletion error:', error);
     }
   });
 
   socket.on('toggleTLEActive', (id: string, isActive: boolean) => {
-    console.log(`🔄 TLE active toggle requested: ${id} -> ${isActive}`);
+    console.log(` TLE active toggle requested: ${id} -> ${isActive}`);
     try {
       simulator.toggleTLEActive(id, isActive);
       io.emit('tleManagementUpdate', { 
@@ -217,7 +217,7 @@ io.on('connection', (socket) => {
         activeItems: simulator.getActiveTLEItems() 
       });
     } catch (error) {
-      console.error('❌ TLE toggle error:', error);
+      console.error(' TLE toggle error:', error);
     }
   });
 
@@ -227,7 +227,7 @@ io.on('connection', (socket) => {
       const result = simulator.validateTLE(tle);
       socket.emit('tleValidationResult', result);
     } catch (error) {
-      console.error('❌ TLE validation error:', error);
+      console.error(' TLE validation error:', error);
       socket.emit('tleValidationResult', { 
         isValid: false, 
         errors: [error instanceof Error ? error.message : 'Unknown error'], 
@@ -237,11 +237,11 @@ io.on('connection', (socket) => {
   });
 
   socket.on('syncActiveTLEs', (activeItems: string[]) => {
-    console.log('🔄 TLE sync requested:', activeItems.length, 'items');
+    console.log(' TLE sync requested:', activeItems.length, 'items');
     try {
       simulator.syncActiveTLEs(activeItems);
     } catch (error) {
-      console.error('❌ TLE sync error:', error);
+      console.error(' TLE sync error:', error);
     }
   });
 
@@ -251,7 +251,7 @@ io.on('connection', (socket) => {
       const categories = simulator.getCelestrakCategories();
       socket.emit('celestrakCategoriesUpdate', { categories });
     } catch (error) {
-      console.error('❌ Celestrak categories error:', error);
+      console.error(' Celestrak categories error:', error);
       socket.emit('celestrakCategoriesUpdate', { categories: [] });
     }
   });
@@ -284,8 +284,8 @@ const PORT = parseInt(process.env.PORT || '3001', 10);
 const HOST = '0.0.0.0'; // Listen on all interfaces for Cloud Run
 
 server.listen(PORT, HOST, () => {
-  console.log(`🛰️  Satellite Simulation Backend running on ${HOST}:${PORT}`);
-  console.log(`🌐 Health check: http://${HOST}:${PORT}/health`);
+  console.log(` Satellite Simulation Backend running on ${HOST}:${PORT}`);
+  console.log(` Health check: http://${HOST}:${PORT}/health`);
   
   // Start the simulation
   simulator.start();

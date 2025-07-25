@@ -30,7 +30,8 @@ import {
   IconEye,
   IconEyeOff,
   IconCalendar,
-  IconGlobe
+  IconGlobe,
+  IconFocus
 } from '@tabler/icons-react';
 import type { EnhancedTLEItem } from '@sim-sat/shared';
 
@@ -40,6 +41,8 @@ interface SatelliteDatabaseProps {
   onToggleActive: (id: string, active: boolean) => void;
   onSelectSatellite?: (satellite: EnhancedTLEItem) => void;
   selectedSatelliteId?: string;
+  onFollowSatellite?: (satelliteName: string) => void;
+  onShowDetails?: (satellite: EnhancedTLEItem) => void;
   className?: string;
 }
 
@@ -50,7 +53,9 @@ const SatelliteRow = React.memo<{
   activeSatellites: Set<string>;
   onToggleActive: (id: string, active: boolean) => void;
   onSelectSatellite?: (satellite: EnhancedTLEItem) => void;
-}>(({ row, selectedSatelliteId, activeSatellites, onToggleActive, onSelectSatellite }) => {
+  onFollowSatellite?: (satelliteName: string) => void;
+  onShowDetails?: (satellite: EnhancedTLEItem) => void;
+}>(({ row, selectedSatelliteId, activeSatellites, onToggleActive, onSelectSatellite, onFollowSatellite, onShowDetails }) => {
   const handleToggle = useCallback((checked: boolean) => {
     onToggleActive(row.original.id, checked);
   }, [row.original.id, onToggleActive]);
@@ -94,18 +99,52 @@ const SatelliteRow = React.memo<{
               className="px-3 py-3 text-sm border-r border-border last:border-r-0 flex items-center flex-1"
               style={{ minWidth: cell.column.getSize() }}
             >
-              <div className="flex items-center justify-center">
+              <div className="flex items-center justify-center gap-1">
+                {/* Follow button - only show if satellite is active */}
+                {activeSatellites.has(row.original.id) && onFollowSatellite && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onFollowSatellite(row.original.name);
+                    }}
+                    className="p-1 h-8 w-8"
+                    title="Follow this satellite"
+                  >
+                    <IconFocus className="w-4 h-4" />
+                  </Button>
+                )}
+                
+                {/* Eye button for details modal */}
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={handleSelect}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onShowDetails?.(row.original);
+                  }}
                   className={`p-1 h-8 w-8 ${selectedSatelliteId === row.original.id ? 'bg-primary/20' : ''}`}
+                  title="View satellite details"
                 >
                   {selectedSatelliteId === row.original.id ? (
                     <IconEye className="w-4 h-4" />
                   ) : (
                     <IconEyeOff className="w-4 h-4" />
                   )}
+                </Button>
+                
+                {/* Select button (unchanged functionality) */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleSelect}
+                  className="p-1 h-8 w-8"
+                  title="Select satellite"
+                >
+                  <IconSatellite className="w-4 h-4" />
                 </Button>
               </div>
             </div>
@@ -135,6 +174,8 @@ export const SatelliteDatabase: React.FC<SatelliteDatabaseProps> = ({
   onToggleActive,
   onSelectSatellite,
   selectedSatelliteId,
+  onFollowSatellite,
+  onShowDetails,
   className = ''
 }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -179,15 +220,22 @@ export const SatelliteDatabase: React.FC<SatelliteDatabaseProps> = ({
         header: 'Name',
         size: 250,
         cell: ({ getValue, row }) => (
-          <div className="space-y-1">
-            <div className="font-mono text-sm font-medium text-foreground">
-              {getValue()}
-            </div>
-            {row.original.noradId && (
-              <div className="text-xs text-muted-foreground">
-                NORAD: {row.original.noradId}
+          <div className="flex items-center space-x-2">
+            <span 
+              className="w-3 h-3 rounded-full border border-border/30 flex-shrink-0"
+              style={{ backgroundColor: row.original.color }}
+              title={`Satellite color: ${row.original.color}`}
+            />
+            <div className="space-y-1">
+              <div className="font-mono text-sm font-medium text-foreground">
+                {getValue()}
               </div>
-            )}
+              {row.original.noradId && (
+                <div className="text-xs text-muted-foreground">
+                  NORAD: {row.original.noradId}
+                </div>
+              )}
+            </div>
           </div>
         )
       }),
@@ -337,7 +385,7 @@ export const SatelliteDatabase: React.FC<SatelliteDatabaseProps> = ({
       columnHelper.display({
         id: 'actions',
         header: '',
-        size: 60,
+        size: 120,
         cell: () => null, // Handled in SatelliteRow component
       })
     ] as ColumnDef<EnhancedTLEItem>[],
@@ -463,6 +511,8 @@ export const SatelliteDatabase: React.FC<SatelliteDatabaseProps> = ({
                 activeSatellites={activeSatellites}
                 onToggleActive={memoizedToggleActive}
                 onSelectSatellite={memoizedSelectSatellite}
+                onFollowSatellite={onFollowSatellite}
+                onShowDetails={onShowDetails}
               />
             ))}
           </div>

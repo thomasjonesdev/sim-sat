@@ -60,7 +60,11 @@ export const SatelliteList: React.FC<SatelliteListProps> = ({
                 className="flex items-center space-x-2 cursor-pointer flex-1"
                 onClick={() => onSelect(satellite.name)}
               >
-                <span className={`w-2 h-2 rounded-full ${getStatusColor(satellite)}`}></span>
+                <span 
+                  className="w-3 h-3 rounded-full border border-border/30 flex-shrink-0"
+                  style={{ backgroundColor: satellite.color }}
+                  title={`Satellite color: ${satellite.color}`}
+                ></span>
                 <span className="text-foreground font-mono text-sm">
                   {satellite.name}
                   {satellite.name === selectedSatellite && (

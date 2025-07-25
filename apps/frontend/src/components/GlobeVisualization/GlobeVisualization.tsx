@@ -16,7 +16,6 @@ interface GlobeVisualizationProps {
 const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
   satellites,
   orbitalPaths,
-  config,
   selectedSatellite,
   sunPosition
 }) => {
@@ -185,7 +184,7 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
       new TextureLoader().loadAsync('/earth-day.jpg'),
       new TextureLoader().loadAsync('/earth-night.jpg')
     ]).then(([dayTexture, nightTexture]) => {
-      // console.log('✅ Day/night textures loaded successfully');
+      // console.log(' Day/night textures loaded successfully');
       // console.log('🔍 Texture details:', {
       //   dayTexture: { width: dayTexture.image?.width, height: dayTexture.image?.height },
       //   nightTexture: { width: nightTexture.image?.width, height: nightTexture.image?.height }
@@ -215,13 +214,13 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
       
       // Initialize globe rotation to (0, 0) for testing
       material.uniforms.globeRotation.value.set(0, 0);
-      // console.log('🔄 Initialized globe rotation to (0, 0)');
+      // console.log(' Initialized globe rotation to (0, 0)');
       
       // Check for shader compilation errors
       material.needsUpdate = true;
       setTimeout(() => {
         // if (material.fragmentShader && material.vertexShader) {
-        //   console.log('✅ Shader compilation appears successful');
+        //   console.log(' Shader compilation appears successful');
         // }
         
         // Check if the material was compiled successfully
@@ -233,7 +232,7 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
               const scene = globeRef.current.scene();
               const camera = globeRef.current.camera();
               renderer.render(scene, camera);
-              // console.log('✅ Test render successful - no shader errors');
+              // console.log(' Test render successful - no shader errors');
             } catch (error) {
               console.error('Shader render error:', error);
             }
@@ -244,13 +243,13 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
         if (globeRef.current) {
           const currentPov = globeRef.current.pointOfView();
           if (currentPov) {
-            // console.log('🔄 Forcing globe rotation update with material ready:', currentPov);
+            // console.log(' Forcing globe rotation update with material ready:', currentPov);
             handleGlobeRotation({ lng: currentPov.lng || 0, lat: currentPov.lat || 0 });
           }
         }
       }, 100);
     }).catch(() => {
-      // console.error('❌ Failed to load day/night textures:', error);
+      // console.error(' Failed to load day/night textures:', error);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -300,7 +299,7 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
         lastShaderUpdateRef.current = now;
       }
     } else {
-      // console.log('⚠️ Globe rotation update skipped:', { 
+      // console.log('Globe rotation update skipped:', { 
       //   hasMaterial: !!globeMaterial, 
       //   hasCoords: !!coords,
       //   coords 
@@ -362,7 +361,7 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
       
       // Wait a bit for globe to fully initialize
       const tryInitializeControls = (attempt = 1) => {
-        // console.log(`🔄 Attempting to initialize controls (attempt ${attempt})`);
+        // console.log(` Attempting to initialize controls (attempt ${attempt})`);
         const controls = globeRef.current?.controls();
         // console.log('🎮 Controls object:', controls);
         
@@ -397,15 +396,15 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
           controls.addEventListener('start', onControlsStart);
           controls.addEventListener('end', onControlsEnd);
           
-          // console.log('✅ Orbit controls initialized with interaction detection');
+          // console.log(' Orbit controls initialized with interaction detection');
           setIsGlobeReady(true);
           // console.log('🎯 Globe ready state set to true');
         } else {
-          // console.log(`❌ Controls not available on attempt ${attempt}`);
+          // console.log(` Controls not available on attempt ${attempt}`);
           if (attempt < 5) {
             setTimeout(() => tryInitializeControls(attempt + 1), 1000);
           } else {
-            // console.log('❌ Failed to initialize controls after 5 attempts, setting ready anyway');
+            // console.log(' Failed to initialize controls after 5 attempts, setting ready anyway');
             setIsGlobeReady(true);
           }
         }
@@ -417,7 +416,7 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
   }, [isGlobeReady]); // Remove globeRef.current from dependencies since it's not stable
 
   // Handle user interaction timeout - resumes following after inactivity (optimized)
-  const scheduleInteractionCheckRef = useRef<() => void>();
+  const scheduleInteractionCheckRef = useRef<() => void>(() => {});
   useEffect(() => {
     // Only run timeout check if user is actually interacting
     let timeoutId: NodeJS.Timeout;
@@ -640,13 +639,13 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
                 // });
                 
                 // if (child.material?.type === 'ShaderMaterial') {
-                //   console.log('✅ Shader material is applied to globe');
+                //   console.log(' Shader material is applied to globe');
                 //   console.log('🔍 Shader uniforms:', {
                 //     sunPosition: child.material.uniforms.sunPosition?.value,
                 //     globeRotation: child.material.uniforms.globeRotation?.value
                 //   });
                 // } else {
-                //   console.log('⚠️ Globe is not using shader material, using:', child.material?.type);
+                //   console.log('Globe is not using shader material, using:', child.material?.type);
                 // }
               }
             });
@@ -659,7 +658,7 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
             //   // if (glError !== gl.NO_ERROR) {
             //   //   console.error('🚨 WebGL Error:', glError);
             //   // } else {
-            //   //   console.log('✅ No WebGL errors detected');
+            //   //   console.log(' No WebGL errors detected');
             //   // }
             // }
           }
@@ -668,17 +667,17 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
         // Force a re-render to trigger controls initialization
         if (!isGlobeReady) {
           setTimeout(() => {
-            // console.log('🔄 Globe ready callback - attempting to initialize controls');
+            // console.log(' Globe ready callback - attempting to initialize controls');
             const controls = globeRef.current?.controls();
             if (controls && !isGlobeReady) {
-              // console.log('✅ Controls available via onGlobeReady callback');
+              // console.log(' Controls available via onGlobeReady callback');
               setIsGlobeReady(true);
               
               // Force an initial globe rotation update to ensure uniforms are set
               setTimeout(() => {
                 const initialPov = globeRef.current?.pointOfView();
                 if (initialPov) {
-                  // console.log('🔄 Triggering initial globe rotation update with current POV:', initialPov);
+                  // console.log(' Triggering initial globe rotation update with current POV:', initialPov);
                   handleGlobeRotation({ lng: initialPov.lng || 0, lat: initialPov.lat || 0 });
                 }
               }, 500);
