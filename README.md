@@ -1,28 +1,8 @@
 # Satellite Simulator - Enhanced with Turborepo
 
-A comprehensive satellite simulation and telemetry platform built with modern TypeScript, React, and Node.js, now optimized with Turborepo for superior build performance and deployment efficiency.
+A satellite simulation and telemetry platform built with modern TypeScript, React, and Node.js, now optimized with Turborepo for superior build performance and deployment efficiency.
 
-## 🚀 New Features (Turborepo Migration)
-
-### Performance Improvements
-- **Parallel Execution**: All tasks run in parallel across packages
-- **Smart Caching**: Intelligent caching prevents unnecessary rebuilds
-- **Incremental Builds**: Only rebuilds what has changed
-- **Remote Caching**: Share cache across team members (when configured)
-
-### Enhanced Deployment
-- **Workspace Pruning**: Deploy only necessary dependencies
-- **Multi-stage Dockerfiles**: Optimized container builds
-- **Deployment Scripts**: Automated deployment with `turbo prune`
-- **Reduced Bundle Size**: Significantly smaller deployment artifacts
-
-### Developer Experience
-- **Unified Commands**: Single commands for complex operations
-- **Visual Progress**: Terminal UI for better task visibility
-- **Type Safety**: Enhanced TypeScript checking across workspace
-- **Hot Reloading**: Improved development server performance
-
-## 📦 Package Structure
+## Package Structure
 
 ```
 sim-sat/
@@ -41,7 +21,7 @@ sim-sat/
 └── turbo.json            # Turborepo configuration
 ```
 
-## 🛠️ Development Commands
+## Development Commands
 
 ### Quick Start
 ```bash
@@ -91,7 +71,7 @@ turbo typecheck
 turbo clean
 ```
 
-## 🚢 Deployment
+## Deployment
 
 ### Quick Deployment
 ```bash
@@ -129,7 +109,7 @@ turbo prune --scope=@sim-sat/backend --out-dir=deploy-backend
 cd deploy-backend && pnpm install && turbo build
 ```
 
-## 🎯 Key Benefits
+## Key Benefits
 
 ### For Developers
 - **Faster Builds**: Cache-aware builds skip unnecessary work
@@ -149,7 +129,7 @@ cd deploy-backend && pnpm install && turbo build
 - **Parallel Testing**: Run tests across packages simultaneously
 - **Dependency Management**: Automatic dependency ordering
 
-## 📊 Performance Metrics
+## Performance Metrics
 
 With Turborepo, you can expect:
 - **50-90%** faster CI/CD pipelines (cache hits)
@@ -157,7 +137,7 @@ With Turborepo, you can expect:
 - **2-5x** faster local development builds
 - **Parallel execution** across all packages
 
-## 🔧 Configuration
+## Configuration
 
 ### Environment Variables
 ```bash
@@ -179,7 +159,7 @@ TURBO_TEAM=your-team-id
 - **Dependency Ordering**: Intelligent build order
 - **Remote Caching**: Team-shared cache (when configured)
 
-## 📚 Migration Guide
+## Migration Guide
 
 For detailed migration information, see [TURBOREPO_MIGRATION.md](./TURBOREPO_MIGRATION.md).
 
@@ -192,7 +172,7 @@ pnpm --filter @sim-sat/frontend dev
 turbo dev --filter=@sim-sat/frontend
 ```
 
-## 🏗️ Architecture
+## Architecture
 
 The monorepo follows a clear dependency hierarchy:
 ```
@@ -206,7 +186,7 @@ The monorepo follows a clear dependency hierarchy:
 - **@sim-sat/frontend**: React application with 3D visualization
 - **@sim-sat/backend**: Express.js API with Socket.IO
 
-## 🤝 Contributing
+## Contributing
 
 1. Install dependencies: `pnpm install`
 2. Start development: `turbo dev`
@@ -214,7 +194,7 @@ The monorepo follows a clear dependency hierarchy:
 4. Check types and lint: `turbo typecheck && turbo lint`
 5. Build to verify: `turbo build`
 
-## 📈 Monitoring
+## Monitoring
 
 ### Cache Performance
 ```bash
@@ -233,7 +213,7 @@ turbo build --dry-run
 - Track cache hit rates
 - Analyze bundle sizes in deployment artifacts
 
-## 🔗 Links
+## Links
 
 - **Turborepo Docs**: https://turbo.build/docs
 - **pnpm Workspace**: https://pnpm.io/workspaces
