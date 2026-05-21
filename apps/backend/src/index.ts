@@ -19,7 +19,7 @@ const getAllowedOrigins = () => {
     }
     // Fallback for production (should not happen with proper deployment)
     console.warn('FRONTEND_URL not set in production, using default');
-    return 'https://your-cloud-run-frontend.a.run.app';
+    return 'https://cloud-run-frontend.a.run.app';
   }
   // In development, allow localhost
   console.log('🛠️ Development CORS allowing origin: http://localhost:3000');

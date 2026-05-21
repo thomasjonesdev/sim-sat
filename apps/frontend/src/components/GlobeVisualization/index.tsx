@@ -2,22 +2,20 @@
 export { GlobeVisualization } from './GlobeVisualization';
 
 // Custom Hooks
-export { useGlobeShader } from './hooks/useGlobeShader';
-export { useGlobeControls } from './hooks/useGlobeControls';
+export { useCesiumViewer } from './hooks/useCesiumViewer';
+export { useSatelliteEntities } from './hooks/useSatelliteEntities';
+export { usePathEntities } from './hooks/usePathEntities';
+export { useTrailEntities } from './hooks/useTrailEntities';
 export { useFollowMode } from './hooks/useFollowMode';
 export { useGlobeData } from './hooks/useGlobeData';
-export { useSatelliteRenderer } from './components/SatelliteRenderer';
-
-// Shader Definitions
-export { dayNightShader } from './shaders/dayNightShader';
 
 // Configuration and Utilities
-export { 
-  defaultGlobeConfig, 
-  getGlobeDimensions, 
-  mergeGlobeConfig 
-} from './config/globeConfig';
+export {
+  defaultCesiumConfig,
+  mergeCesiumConfig,
+  EARTH_RADIUS_METERS,
+} from './config/cesiumConfig';
 
 // Types and Interfaces
 export type { ProcessedSatellite, ProcessedPath } from './hooks/useGlobeData';
-export type { GlobeConfiguration, GlobeCallbacks } from './config/globeConfig';
+export type { CesiumConfiguration } from './config/cesiumConfig';

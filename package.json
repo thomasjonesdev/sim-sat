@@ -37,10 +37,10 @@
     "deploy:backend": "turbo prune --scope=@sim-sat/backend --out-dir=deploy-backend"
   },
   "devDependencies": {
-    "turbo": "^2.4.0",
     "concurrently": "^8.2.2",
-    "tsx": "^4.7.0",
-    "typescript": "^5.5.3"
+    "tsx": "^4.21.0",
+    "turbo": "^2.8.3",
+    "typescript": "^5.9.3"
   },
   "workspaces": [
     "apps/*",

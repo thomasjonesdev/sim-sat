@@ -27,7 +27,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "rm -f tsconfig.tsbuildinfo && tsc",
+    "build": "rm -f tsconfig.tsbuildinfo && tsc && mkdir -p dist/data && cp src/data/satellite-database.json dist/data/satellite-database.json",
     "dev": "tsc --watch",
     "test": "vitest",
     "test:watch": "vitest --watch",

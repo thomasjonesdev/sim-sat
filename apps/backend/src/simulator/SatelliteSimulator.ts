@@ -28,41 +28,7 @@ import {
 
 /**
  * SatelliteSimulator - Main coordinator for the satellite simulation system
- * 
- * This is the main orchestrator that brings together all the simulation components:
- * - TLEManager: Manages satellite catalog and TLE data
- * - PositionCalculator: Handles orbital mechanics and position calculations
- * - TelemetryGenerator: Simulates realistic satellite telemetry
- * - SocketManager: Manages WebSocket communication with clients
- * - TLEUpdater: Handles automatic TLE updates from external sources
- * 
- * Architecture Overview:
- * 
- *   ┌─────────────────┐
- *   │ TLEManager      │ ──── Manages satellite catalog
- *   └─────────────────┘
- *           │
- *           ▼
- *   ┌─────────────────┐
- *   │PositionCalc     │ ──── Computes positions & orbits
- *   └─────────────────┘
- *           │
- *           ▼
- *   ┌─────────────────┐
- *   │TelemetryGen     │ ──── Simulates telemetry data
- *   └─────────────────┘
- *           │
- *           ▼
- *   ┌─────────────────┐
- *   │SocketManager    │ ──── Broadcasts to clients
- *   └─────────────────┘
- * 
- * The simulator runs a continuous update loop that:
- * 1. Updates satellite positions using orbital mechanics
- * 2. Generates realistic telemetry for each satellite
- * 3. Broadcasts updates to connected clients
- * 4. Manages orbital path calculations
- * 5. Handles configuration changes and failures
+ *
  */
 
 export class SatelliteSimulator {
@@ -72,6 +38,11 @@ export class SatelliteSimulator {
   private failures = new Set<string>();
   private simulationTime = new Date();
   private config: SimulationConfig = { ...DEFAULT_CONFIG };
+  
+  /** Tracks consecutive SGP4 propagation failures per satellite.
+   *  After MAX_PROPAGATION_FAILURES, the satellite is skipped until its TLE is refreshed. */
+  private propagationFailures = new Map<string, number>();
+  private static readonly MAX_PROPAGATION_FAILURES = 5;
   
   // Update loop management
   private updateLoop: NodeJS.Timeout | null = null;
@@ -231,11 +202,25 @@ export class SatelliteSimulator {
       return;
     }
 
+    // Skip satellites whose TLEs consistently fail SGP4 propagation (stale TLE)
+    const failCount = this.propagationFailures.get(name) ?? 0;
+    if (failCount >= SatelliteSimulator.MAX_PROPAGATION_FAILURES) {
+      return; // silently skip — already logged once when threshold was hit
+    }
+
     // Update position using position calculator
     const positionResult = updateSatellitePosition(tleItem, this.simulationTime);
     if (positionResult) {
       satellite.position = positionResult.position;
       satellite.velocity = positionResult.velocity;
+      // Reset failure counter on success (e.g. after TLE refresh)
+      if (failCount > 0) this.propagationFailures.delete(name);
+    } else {
+      const newCount = failCount + 1;
+      this.propagationFailures.set(name, newCount);
+      if (newCount === SatelliteSimulator.MAX_PROPAGATION_FAILURES) {
+        console.warn(`⚠️ Disabling position updates for ${name} — TLE is too stale for SGP4 propagation (${newCount} consecutive failures). Update the TLE to re-enable.`);
+      }
     }
 
     // Update telemetry using telemetry generator
@@ -257,6 +242,10 @@ export class SatelliteSimulator {
   private updateDynamicOrbitalPaths(): void {
     
     for (const [name, satellite] of this.satellites) {
+      // Skip satellites with stale TLEs (SGP4 can't propagate)
+      if ((this.propagationFailures.get(name) ?? 0) >= SatelliteSimulator.MAX_PROPAGATION_FAILURES) {
+        continue;
+      }
       const tleItem = this.tleManager.getTLEByName(name);
       if (tleItem) {
         const dynamicPath = calculateDynamicOrbitalPath(
@@ -574,6 +563,7 @@ export class SatelliteSimulator {
 
   public syncActiveTLEs(activeItems: string[]): void {
     this.tleManager.syncActiveTLEs(activeItems);
+    this.propagationFailures.clear(); // TLEs may have changed — reset failure tracking
     this.syncSatellitesWithTLEItems();
     this.socketManager.emitTLEUpdate('synced', { activeItems });
   }

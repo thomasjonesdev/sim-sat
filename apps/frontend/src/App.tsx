@@ -66,9 +66,6 @@ function AppContent() {
     lastVersion: 0
   });
 
-  // REMOVED: The problematic useEffect that constantly syncs config with preferences
-  // This was causing the race condition where preference updates would override config changes
-
   // Load satellite database on startup  
   useEffect(() => {
     let isMounted = true;
@@ -252,8 +249,10 @@ function AppContent() {
   }, []); // Remove dependencies that were causing the infinite loop
 
   // Debounced backend sync to prevent rapid fire requests
+  // IMPORTANT: Only sync after the satellite database has loaded — otherwise the
+  // initial empty tleState fires a sync with 0 items that wipes the backend's fleet.
   useEffect(() => {
-    if (!socket || !isConnected) return;
+    if (!socket || !isConnected || !hasLoadedFullDatabase) return;
     
     const syncTimeout = setTimeout(() => {
       console.log(` Syncing ${tleState.activeItems.length} active TLEs with backend`);
@@ -261,7 +260,7 @@ function AppContent() {
     }, 500); // 500ms debounce
     
     return () => clearTimeout(syncTimeout);
-  }, [socket, isConnected, tleState.activeItems]);
+  }, [socket, isConnected, tleState.activeItems, hasLoadedFullDatabase]);
 
   const handleConfigChange = (newConfig: Partial<SimulationConfig>) => {
     if (!socket) return;

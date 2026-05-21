@@ -1,17 +1,29 @@
+/**
+ * GlobeVisualization — CesiumJS-based 3D globe with satellite visualization.
+ * 
+ * Provides:
+ *  - Day/night cycle with automatic sun-based lighting
+ *  - Satellite point entities with selection highlighting
+ *  - Real-time growing orbital trails (useTrailEntities)
+ *  - Predicted orbit paths as a faded overlay (usePathEntities)
+ *  - Smooth camera follow mode (manual lerp, globe stays centred)
+ *  - Atmosphere rendering
+ */
+
 import React, { useRef } from 'react';
-import Globe, { GlobeMethods } from 'react-globe.gl';
 import type { SatelliteData, SimulationConfig, OrbitalPath, SunPosition } from '@sim-sat/shared';
 import { useIsFollowing, useShowPaths } from '../../contexts/PreferencesContext';
 
+// Cesium CSS — required for the viewer widget styling
+import 'cesium/Build/Cesium/Widgets/widgets.css';
+
 // Custom hooks
-import { useGlobeShader } from './hooks/useGlobeShader';
-import { useGlobeControls } from './hooks/useGlobeControls';
+import { useCesiumViewer } from './hooks/useCesiumViewer';
+import { useSatelliteEntities } from './hooks/useSatelliteEntities';
+import { usePathEntities } from './hooks/usePathEntities';
+import { useTrailEntities } from './hooks/useTrailEntities';
 import { useFollowMode } from './hooks/useFollowMode';
 import { useGlobeData } from './hooks/useGlobeData';
-import { useSatelliteRenderer } from './components/SatelliteRenderer';
-
-// Configuration
-import { defaultGlobeConfig, getGlobeDimensions } from './config/globeConfig';
 
 interface GlobeVisualizationProps {
   satellites: SatelliteData[];
@@ -25,22 +37,16 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
   satellites,
   orbitalPaths,
   selectedSatellite,
-  sunPosition
+  sunPosition: _sunPosition, // Cesium handles sun position via its clock
 }) => {
   const [isFollowing] = useIsFollowing();
   const [showPaths] = useShowPaths();
-  const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Custom hooks for different concerns
-  const { globeMaterial, updateGlobeRotation } = useGlobeShader(sunPosition);
-  
-  const { isGlobeReady, isUserInteracting, initializeControls } = useGlobeControls({
-    userInteractionTimeoutMs: 3000,
-    enableDamping: true,
-    dampingFactor: 0.05,
-    autoRotate: false
-  });
+  // Initialize the Cesium viewer (returns state — triggers re-render when ready)
+  const viewer = useCesiumViewer(containerRef);
 
+  // Process data for rendering
   const { satelliteObjects, pathData } = useGlobeData(
     satellites,
     orbitalPaths,
@@ -48,104 +54,42 @@ const GlobeVisualizationComponent: React.FC<GlobeVisualizationProps> = ({
     showPaths
   );
 
-  const { renderSatellite } = useSatelliteRenderer({
-    selectedSatelliteSize: 2.5,
-    normalSatelliteSize: 1.2,
-    glowSize: 4.0,
-    animationThrottleFps: 30
+  // Manage satellite entities
+  useSatelliteEntities(viewer, satelliteObjects);
+
+  // Real-time growing orbital trails — the main visible lines
+  useTrailEntities(viewer, satelliteObjects, showPaths, {
+    sampleInterval: 500,   // record a point every 500 ms
+    maxPoints: 6_000,      // ~50 min of trail at 500 ms sampling
+    trailAlpha: 0.8,
   });
 
+  // Backend-predicted orbit as a dimmed overlay (shows where the satellite will go)
+  usePathEntities(viewer, pathData, { pathAlpha: 0.25 });
+
+  // Handle camera follow mode (smooth manual follow, no trackedEntity)
   useFollowMode(
     isFollowing,
     selectedSatellite,
-    isUserInteracting,
-    isGlobeReady,
-    globeRef,
+    viewer,
     {
-      lerpFactor: 0.02,
-      minAltitude: 2.5,
-      altitudeMultiplier: 1.5
+      followHeight: 25_000_000,
+      lerpFactor: 0.05,
     }
   );
 
-  // Initialize controls when globe is ready
-  React.useEffect(() => {
-    if (globeRef.current && !isGlobeReady) {
-      initializeControls(globeRef);
-    }
-  }, [initializeControls, isGlobeReady]);
-
-  // Handle globe ready callback
-  const handleGlobeReady = React.useCallback(() => {
-    if (!isGlobeReady) {
-      setTimeout(() => {
-        const controls = globeRef.current?.controls();
-        if (controls && !isGlobeReady) {
-          initializeControls(globeRef);
-          
-          // Force initial globe rotation update
-          setTimeout(() => {
-            const initialPov = globeRef.current?.pointOfView();
-            if (initialPov) {
-              updateGlobeRotation({ lng: initialPov.lng || 0, lat: initialPov.lat || 0 });
-            }
-          }, 500);
-        }
-      }, 100);
-    }
-  }, [isGlobeReady, initializeControls, updateGlobeRotation]);
-
-  const dimensions = getGlobeDimensions();
-
   return (
-    <Globe
-      ref={globeRef}
-      width={dimensions.width}
-      height={dimensions.height}
-      backgroundImageUrl={defaultGlobeConfig.backgroundImageUrl}
-      globeOffset={defaultGlobeConfig.globeOffset}
-      
-      // Use the custom day/night shader material
-      {...(globeMaterial && { globeMaterial })}
-      
-      waitForGlobeReady={defaultGlobeConfig.waitForGlobeReady}
-      
-      atmosphereColor={defaultGlobeConfig.atmosphereColor}
-      atmosphereAltitude={defaultGlobeConfig.atmosphereAltitude}
-      
-      // Update globe rotation in shader on zoom/pan and other interactions
-      onZoom={updateGlobeRotation}
-      
-      // Enable interactions
-      enablePointerInteraction={defaultGlobeConfig.enablePointerInteraction}
-      
-      // Satellite objects
-      objectsData={satelliteObjects}
-      objectLat="lat"
-      objectLng="lng"
-      objectAltitude="alt"
-      objectThreeObject={renderSatellite}
-      
-      // Static orbital paths calculated from TLE data
-      pathsData={pathData}
-      pathPoints={(d: any) => d.coords}
-      pathPointLat={coord => coord.lat}
-      pathPointLng={coord => coord.lng}
-      pathPointAlt={coord => coord.alt}
-      pathColor={(d: any) => d.color}
-      pathStroke={defaultGlobeConfig.pathStroke}
-      pathResolution={defaultGlobeConfig.pathResolution}
-      pathDashAnimateTime={defaultGlobeConfig.pathDashAnimateTime}
-      pathTransitionDuration={defaultGlobeConfig.pathTransitionDuration}
-      
-      // Performance optimizations
-      rendererConfig={defaultGlobeConfig.rendererConfig}
-      
-      // Callback when globe is ready
-      onGlobeReady={handleGlobeReady}
+    <div
+      ref={containerRef}
+      style={{
+        width: '100%',
+        height: '100%',
+        position: 'relative',
+        overflow: 'hidden',
+      }}
     />
   );
 };
 
 // Memoize component to prevent unnecessary re-renders
-export const GlobeVisualization = React.memo(GlobeVisualizationComponent); 
+export const GlobeVisualization = React.memo(GlobeVisualizationComponent);

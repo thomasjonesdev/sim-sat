@@ -17,7 +17,7 @@ vi.mock('socket.io-client', () => ({
   io: vi.fn(() => mockSocket),
 }));
 
-// Mock the GlobeVisualization component that uses WebGL
+// Mock the GlobeVisualization component that uses Cesium (WebGL)
 vi.mock('./components/GlobeVisualization/GlobeVisualization', () => ({
   GlobeVisualization: ({ satellites }: { satellites: SatelliteData[] }) => (
     <div data-testid="globe-visualization">
@@ -99,7 +99,7 @@ describe('App Component', () => {
     it('should handle connection event', () => {
       render(<App />);
       
-      const connectCall = mockSocket.on.mock.calls.find(call => call[0] === 'connect');
+      const connectCall = mockSocket.on.mock.calls.find((call: unknown[]) => call[0] === 'connect');
       expect(connectCall).toBeDefined();
       
       act(() => {
@@ -112,7 +112,7 @@ describe('App Component', () => {
     it('should handle telemetry update', () => {
       render(<App />);
       
-      const telemetryCall = mockSocket.on.mock.calls.find(call => call[0] === 'telemetryUpdate');
+      const telemetryCall = mockSocket.on.mock.calls.find((call: unknown[]) => call[0] === 'telemetryUpdate');
       expect(telemetryCall).toBeDefined();
       
       const mockTelemetryData = {
@@ -134,7 +134,7 @@ describe('App Component', () => {
     it('should handle malformed telemetry data gracefully', () => {
       render(<App />);
       
-      const telemetryCall = mockSocket.on.mock.calls.find(call => call[0] === 'telemetryUpdate');
+      const telemetryCall = mockSocket.on.mock.calls.find((call: unknown[]) => call[0] === 'telemetryUpdate');
       
       expect(() => {
         act(() => {
@@ -150,7 +150,7 @@ describe('App Component', () => {
     it('should handle socket disconnection', () => {
       render(<App />);
       
-      const disconnectCall = mockSocket.on.mock.calls.find(call => call[0] === 'disconnect');
+      const disconnectCall = mockSocket.on.mock.calls.find((call: unknown[]) => call[0] === 'disconnect');
       expect(disconnectCall).toBeDefined();
       
       expect(() => {
@@ -166,13 +166,13 @@ describe('App Component', () => {
       render(<App />);
       
       // Trigger connect
-      const connectCall = mockSocket.on.mock.calls.find(call => call[0] === 'connect');
+      const connectCall = mockSocket.on.mock.calls.find((call: unknown[]) => call[0] === 'connect');
       act(() => {
         connectCall![1]();
       });
       
       // Trigger telemetry with valid data
-      const telemetryCall = mockSocket.on.mock.calls.find(call => call[0] === 'telemetryUpdate');
+      const telemetryCall = mockSocket.on.mock.calls.find((call: unknown[]) => call[0] === 'telemetryUpdate');
       const satelliteData = [{
         name: 'ISS (ZARYA)',
         satrec: {},
@@ -212,7 +212,7 @@ describe('App Component', () => {
     it('should handle frequency updates', () => {
       render(<App />);
       
-      const frequencyCall = mockSocket.on.mock.calls.find(call => call[0] === 'frequencyUpdate');
+      const frequencyCall = mockSocket.on.mock.calls.find((call: unknown[]) => call[0] === 'frequencyUpdate');
       expect(frequencyCall).toBeDefined();
       
       act(() => {
@@ -227,4 +227,4 @@ describe('App Component', () => {
       expect(frequencyCall).toBeDefined();
     });
   });
-}); 
+});

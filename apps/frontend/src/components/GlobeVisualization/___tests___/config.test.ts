@@ -1,158 +1,162 @@
 import { describe, it, expect } from 'vitest';
-import { defaultGlobeConfig, getGlobeDimensions, mergeGlobeConfig } from '../config/globeConfig';
+import { defaultCesiumConfig, mergeCesiumConfig, EARTH_RADIUS_METERS } from '../config/cesiumConfig';
 
-// Mock window dimensions
-Object.defineProperty(window, 'innerWidth', {
-  writable: true,
-  configurable: true,
-  value: 1024,
-});
-
-Object.defineProperty(window, 'innerHeight', {
-  writable: true,
-  configurable: true,
-  value: 768,
-});
-
-describe('Globe Configuration', () => {
-  describe('defaultGlobeConfig', () => {
-    it('has correct default values', () => {
-      expect(defaultGlobeConfig.atmosphereColor).toBe("#4a9eff");
-      expect(defaultGlobeConfig.atmosphereAltitude).toBe(0.15);
-      expect(defaultGlobeConfig.backgroundImageUrl).toBe("/night-sky.png");
-      expect(defaultGlobeConfig.globeOffset).toEqual([-300, 0]);
-      expect(defaultGlobeConfig.pathStroke).toBe(1);
-      expect(defaultGlobeConfig.pathResolution).toBe(3);
-      expect(defaultGlobeConfig.pathDashAnimateTime).toBe(0);
-      expect(defaultGlobeConfig.pathTransitionDuration).toBe(0);
-      expect(defaultGlobeConfig.enablePointerInteraction).toBe(true);
-      expect(defaultGlobeConfig.waitForGlobeReady).toBe(false);
+describe('Cesium Configuration', () => {
+  describe('defaultCesiumConfig', () => {
+    it('has correct lighting defaults', () => {
+      expect(defaultCesiumConfig.enableLighting).toBe(true);
+      expect(defaultCesiumConfig.showGroundAtmosphere).toBe(true);
+      expect(defaultCesiumConfig.showSkyAtmosphere).toBe(true);
     });
 
-    it('has correct renderer config', () => {
-      expect(defaultGlobeConfig.rendererConfig.antialias).toBe(true);
-      expect(defaultGlobeConfig.rendererConfig.alpha).toBe(true);
-      expect(defaultGlobeConfig.rendererConfig.powerPreference).toBe("high-performance");
-    });
-  });
-
-  describe('getGlobeDimensions', () => {
-    it('returns current window dimensions', () => {
-      const dimensions = getGlobeDimensions();
-      
-      expect(dimensions.width).toBe(1024);
-      expect(dimensions.height).toBe(768);
+    it('has correct imagery texture URLs', () => {
+      expect(defaultCesiumConfig.dayTextureUrl).toBe('/earth-day.jpg');
+      expect(defaultCesiumConfig.nightTextureUrl).toBe('/earth-night.jpg');
     });
 
-    it('updates when window dimensions change', () => {
-      Object.defineProperty(window, 'innerWidth', { value: 1920 });
-      Object.defineProperty(window, 'innerHeight', { value: 1080 });
-      
-      const dimensions = getGlobeDimensions();
-      
-      expect(dimensions.width).toBe(1920);
-      expect(dimensions.height).toBe(1080);
+    it('has correct camera defaults', () => {
+      expect(defaultCesiumConfig.defaultCamera.longitude).toBe(-75.0);
+      expect(defaultCesiumConfig.defaultCamera.latitude).toBe(30.0);
+      expect(defaultCesiumConfig.defaultCamera.height).toBe(25_000_000);
+    });
+
+    it('has correct satellite rendering defaults', () => {
+      expect(defaultCesiumConfig.selectedSatellitePixelSize).toBe(14);
+      expect(defaultCesiumConfig.normalSatellitePixelSize).toBe(7);
+      expect(defaultCesiumConfig.selectedOutlineWidth).toBe(2);
+    });
+
+    it('has correct path rendering defaults', () => {
+      expect(defaultCesiumConfig.pathWidth).toBe(1.5);
+    });
+
+    it('has correct performance defaults', () => {
+      expect(defaultCesiumConfig.targetFrameRate).toBe(60);
+      expect(defaultCesiumConfig.requestRenderMode).toBe(false);
+    });
+
+    it('has correct interaction defaults', () => {
+      expect(defaultCesiumConfig.enablePointerInteraction).toBe(true);
+    });
+
+    it('has empty Ion access token by default', () => {
+      expect(defaultCesiumConfig.ionAccessToken).toBe('');
     });
   });
 
-  describe('mergeGlobeConfig', () => {
+  describe('EARTH_RADIUS_METERS', () => {
+    it('has correct value', () => {
+      expect(EARTH_RADIUS_METERS).toBe(6_371_000);
+    });
+  });
+
+  describe('mergeCesiumConfig', () => {
     it('returns default config when no custom config provided', () => {
-      const merged = mergeGlobeConfig();
-      
-      expect(merged).toEqual(defaultGlobeConfig);
+      const merged = mergeCesiumConfig();
+      expect(merged).toEqual(defaultCesiumConfig);
     });
 
     it('merges custom config with defaults', () => {
       const customConfig = {
-        atmosphereColor: "#ff0000",
-        pathStroke: 2,
-        enablePointerInteraction: false
+        enableLighting: false,
+        pathWidth: 3,
+        targetFrameRate: 30,
       };
 
-      const merged = mergeGlobeConfig(customConfig);
+      const merged = mergeCesiumConfig(customConfig);
       
-      expect(merged.atmosphereColor).toBe("#ff0000");
-      expect(merged.pathStroke).toBe(2);
-      expect(merged.enablePointerInteraction).toBe(false);
+      expect(merged.enableLighting).toBe(false);
+      expect(merged.pathWidth).toBe(3);
+      expect(merged.targetFrameRate).toBe(30);
       
       // Should keep other defaults
-      expect(merged.atmosphereAltitude).toBe(0.15);
-      expect(merged.backgroundImageUrl).toBe("/night-sky.png");
+      expect(merged.showGroundAtmosphere).toBe(true);
+      expect(merged.dayTextureUrl).toBe('/earth-day.jpg');
     });
 
-    it('merges renderer config properly', () => {
+    it('merges camera config properly', () => {
       const customConfig = {
-        rendererConfig: {
-          antialias: false,
-          powerPreference: "low-power" as const
-        }
+        defaultCamera: {
+          longitude: 0,
+          latitude: 0,
+          height: 10_000_000,
+        },
       };
-      // @ts-expect-error - mock data
-      const merged = mergeGlobeConfig(customConfig);
+
+      const merged = mergeCesiumConfig(customConfig);
       
-      expect(merged.rendererConfig.antialias).toBe(false);
-      expect(merged.rendererConfig.powerPreference).toBe("low-power");
-      
-      // Should keep default alpha
-      expect(merged.rendererConfig.alpha).toBe(true);
+      expect(merged.defaultCamera.longitude).toBe(0);
+      expect(merged.defaultCamera.latitude).toBe(0);
+      expect(merged.defaultCamera.height).toBe(10_000_000);
     });
 
-    it('handles partial renderer config', () => {
+    it('handles partial camera config', () => {
       const customConfig = {
-        rendererConfig: {
-          antialias: false
-        }
+        defaultCamera: {
+          height: 30_000_000,
+        } as typeof defaultCesiumConfig.defaultCamera,
       };
-      // @ts-expect-error - mock data
-      const merged = mergeGlobeConfig(customConfig);
+
+      const merged = mergeCesiumConfig(customConfig);
       
-      expect(merged.rendererConfig.antialias).toBe(false);
-      expect(merged.rendererConfig.alpha).toBe(true);
-      expect(merged.rendererConfig.powerPreference).toBe("high-performance");
+      expect(merged.defaultCamera.height).toBe(30_000_000);
+      // Other camera defaults should be preserved
+      expect(merged.defaultCamera.longitude).toBe(-75.0);
+      expect(merged.defaultCamera.latitude).toBe(30.0);
     });
 
     it('does not mutate original config', () => {
-      const originalDefault = { ...defaultGlobeConfig };
+      const originalDefault = { ...defaultCesiumConfig };
       const customConfig = {
-        atmosphereColor: "#00ff00"
+        enableLighting: false,
       };
 
-      mergeGlobeConfig(customConfig);
+      mergeCesiumConfig(customConfig);
       
       // Original should be unchanged
-      expect(defaultGlobeConfig).toEqual(originalDefault);
+      expect(defaultCesiumConfig.enableLighting).toBe(originalDefault.enableLighting);
     });
 
     it('handles complex custom configurations', () => {
       const complexConfig = {
-        atmosphereColor: "#purple",
-        globeOffset: [100, 50] as [number, number],
-        pathStroke: 3,
-        pathResolution: 5,
-        rendererConfig: {
-          antialias: false,
-          alpha: false,
-          powerPreference: "default" as const
-        },
+        enableLighting: false,
+        showGroundAtmosphere: false,
+        dayTextureUrl: '/custom-day.jpg',
+        nightTextureUrl: '/custom-night.jpg',
+        selectedSatellitePixelSize: 20,
+        normalSatellitePixelSize: 10,
+        pathWidth: 3,
+        targetFrameRate: 30,
+        requestRenderMode: true,
         enablePointerInteraction: false,
-        waitForGlobeReady: true
+        ionAccessToken: 'test-token',
+        defaultCamera: {
+          longitude: 10,
+          latitude: 20,
+          height: 5_000_000,
+        },
       };
 
-      const merged = mergeGlobeConfig(complexConfig);
+      const merged = mergeCesiumConfig(complexConfig);
       
-      expect(merged.atmosphereColor).toBe("#purple");
-      expect(merged.globeOffset).toEqual([100, 50]);
-      expect(merged.pathStroke).toBe(3);
-      expect(merged.pathResolution).toBe(5);
-      expect(merged.rendererConfig.antialias).toBe(false);
-      expect(merged.rendererConfig.alpha).toBe(false);
-      expect(merged.rendererConfig.powerPreference).toBe("default");
+      expect(merged.enableLighting).toBe(false);
+      expect(merged.showGroundAtmosphere).toBe(false);
+      expect(merged.dayTextureUrl).toBe('/custom-day.jpg');
+      expect(merged.nightTextureUrl).toBe('/custom-night.jpg');
+      expect(merged.selectedSatellitePixelSize).toBe(20);
+      expect(merged.normalSatellitePixelSize).toBe(10);
+      expect(merged.pathWidth).toBe(3);
+      expect(merged.targetFrameRate).toBe(30);
+      expect(merged.requestRenderMode).toBe(true);
       expect(merged.enablePointerInteraction).toBe(false);
-      expect(merged.waitForGlobeReady).toBe(true);
+      expect(merged.ionAccessToken).toBe('test-token');
+      expect(merged.defaultCamera.longitude).toBe(10);
+      expect(merged.defaultCamera.latitude).toBe(20);
+      expect(merged.defaultCamera.height).toBe(5_000_000);
       
       // Should keep defaults for unspecified values
-      expect(merged.atmosphereAltitude).toBe(0.15);
-      expect(merged.backgroundImageUrl).toBe("/night-sky.png");
+      expect(merged.showSkyAtmosphere).toBe(true);
+      expect(merged.selectedOutlineWidth).toBe(2);
     });
   });
-}); 
+});

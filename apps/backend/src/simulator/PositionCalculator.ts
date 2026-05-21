@@ -163,11 +163,11 @@ export function updateSatellitePosition(tleItem: TLEItem, time: Date): {
         velocity: satelliteVelocity
       };
     } else {
-      console.error(`Invalid position calculation for ${tleItem.name}:`, position);
+      // SGP4 returned invalid data — stale TLE or satellite has decayed
       return null;
     }
-  } catch (error) {
-    console.error(`Error updating position for ${tleItem.name}:`, error);
+  } catch {
+    // SGP4 propagation failed — TLE too far from current epoch
     return null;
   }
 }
@@ -178,7 +178,6 @@ export function updateSatellitePosition(tleItem: TLEItem, time: Date): {
  * The path shows the satellite's trajectory over multiple orbits,
  * with points both behind and ahead of the current position.
  * 
- * Algorithm used:
  * 1. Calculate orbital period from TLE data
  * 2. Determine total time coverage (period × number of orbits)
  * 3. Calculate time step based on resolution setting
@@ -196,8 +195,7 @@ export function calculateDynamicOrbitalPath(
     // Get orbital parameters to calculate proper time coverage
     const orbitalParams = getOrbitalParameters(satelliteName, tle, currentTime);
     if (!orbitalParams) {
-      console.error(`No orbital parameters found for ${satelliteName}`);
-      return path;
+      return path; // SGP4 can't propagate — TLE is stale
     }
     
     // Calculate total time to cover based on number of orbits
@@ -211,7 +209,8 @@ export function calculateDynamicOrbitalPath(
     const pointsBehind = Math.floor(totalPoints / 2);
     const pointsAhead = totalPoints - pointsBehind - 1; // -1 for current position
     
-    console.log(`Calculating orbital path for ${satelliteName}: ${config.orbitalPathOrbits} orbit(s), ${orbitalParams.period.toFixed(1)} min period, ${totalMinutes.toFixed(1)} min total, ${totalPoints} points`);
+    // Debug (uncomment if needed):
+    // console.log(`Calculating orbital path for ${satelliteName}: ${config.orbitalPathOrbits} orbit(s), ${orbitalParams.period.toFixed(1)} min period, ${totalMinutes.toFixed(1)} min total, ${totalPoints} points`);
     
     const currentTimestamp = currentTime.getTime();
     
@@ -243,10 +242,11 @@ export function calculateDynamicOrbitalPath(
       }
     }
     
-    console.log(`Calculated dynamic orbital path for ${satelliteName}: ${path.length} points (${pointsBehind} behind, 1 current, ${pointsAhead} ahead) - ${totalMinutes.toFixed(1)} minute window`);
+    // Debug (uncomment if needed):
+    // console.log(`Calculated dynamic orbital path for ${satelliteName}: ${path.length} points (${pointsBehind} behind, 1 current, ${pointsAhead} ahead) - ${totalMinutes.toFixed(1)} minute window`);
     
-  } catch (error) {
-    console.error(`Error calculating dynamic orbital path for ${satelliteName}:`, error);
+  } catch {
+    // SGP4 propagation failed for this satellite — TLE likely too stale
   }
   
   return path;
